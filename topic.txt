@@ -1,0 +1,15 @@
+SMART HVAC
+- Application => raw inputs:
+  (1) *Sensors => UUID, sensorTimeSeries(gen_power, roomTemp, outTemp)
+  (2) *Relay => UUID, relayPowerTimeSeries(power_solar, power_home)
+  (3) *HVAC => UUID, hvacUserCommandsTimeSeries(powerConsumption, status, mode, target_temp)
+- Output:
+  (4) labels => UUID, hvacHabitClass(Off, LowPower, HighPower)
+- Features (net input):
+  (a) Mean gen_powerTimeSeries
+  (b) SolarShare = Mean(power_solar) / (Mean(power_home) + ε)
+  (c) ΔT_target = targetTemp_last − roomTemp_last
+  (d) ΔT_out = outTemp_last − roomTemp_last
+  (e) Number of target_temp changes
+  (f) timeOfDay (morning/afternoon/evening/night) + small scatter
+  (g) daySeason (spring, summer, autumn, winter) + small scatter
