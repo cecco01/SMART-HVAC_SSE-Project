@@ -1,0 +1,56 @@
+shape: sequence_diagram
+
+ml_engineer: ML Engineer {shape: person} 
+dev_sys_orch: DevelopmentSystemOrchestrator
+lc_controller: LearningCurveController
+training_orch: TrainingOrchestrator
+val_orch: ValidationOrchestrator
+val_rpt_controller: ValidationReportController
+val_rpt_view: ValidationReportView
+test_orch: TestingOrchestrator
+test_rpt_controller: TestingReportController
+test_rpt_view: TestingReportView
+devsys_comm_controller: DevSysCommunicationController
+
+loop1: {
+ml_engineer.a -> dev_sys_orch.a: 1: run()
+dev_sys_orch.a -> val_orch.a: 1.1: retriveAverageParameters()
+dev_sys_orch.a -> training_orch.a: 1.2: setParameters()
+dev_sys_orch.a -> ml_engineer.a: 1.3: return control {style.stroke-dash: 5}
+
+loop2:{
+    ml_engineer.a -> dev_sys_orch.b: 2: restart system
+    dev_sys_orch.b -> training_orch.b: 2.1: setParameters()
+    dev_sys_orch.b -> training_orch.c: 2.2: generateLearningCurve()
+    training_orch.c -> lc_controller.a: 2.2.1: updateLearningCurve()
+    training_orch.c -> dev_sys_orch.b: 2.2.2: return control {style.stroke-dash: 5}
+    dev_sys_orch.b -> ml_engineer.a: 2.2.3: return control {style.stroke-dash: 5}
+    ml_engineer.a -> lc_controller.a: 3: showPlot()
+}
+
+ml_engineer.a -> dev_sys_orch.c: 4: restart system
+dev_sys_orch.c -> val_orch.b: 4.1: gridSearch()
+
+loop3:{
+    val_orch.b -> training_orch.d: 4.1.1: setParameters()
+    val_orch.b -> training_orch.d: 4.1.2: trainClassifier()
+    val_orch.b -> val_rpt_controller.a: 4.1.3: updateReport()
+}
+val_orch.b -> dev_sys_orch.c: 4.1.4: return control {style.stroke-dash: 5}
+dev_sys_orch.c -> ml_engineer.a: 4.1.5: return control {style.stroke-dash: 5}
+ml_engineer.a -> val_rpt_view.a: 5: showReport()    
+}
+ml_engineer.a -> dev_sys_orch.d: 6: restart system   
+dev_sys_orch.d -> test_orch.a: 6.1: testClassifier()
+test_orch.a -> test_rpt_controller.a: 6.1.1: updateReport()
+dev_sys_orch.d -> ml_engineer.a: 6.1.2: return control {style.stroke-dash: 5}
+ml_engineer.a -> test_rpt_view.a: 7: showReport()
+ml_engineer.a -> dev_sys_orch.e: 8: restart system
+alt: {
+    test passed: {
+        dev_sys_orch.e -> devsys_comm_controller.a: 8.1: sendClassifier()
+    }
+    test not passed: {
+        dev_sys_orch.e -> devsys_comm_controller.b: 8.2: sendConfig()
+    }
+}
