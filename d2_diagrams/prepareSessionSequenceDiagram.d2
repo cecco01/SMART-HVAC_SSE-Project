@@ -1,0 +1,24 @@
+shape: sequence_diagram
+
+IngestionSystemOrchestrator: INGESTION SYSTEM ORCHESTRATOR
+StorageController: RECORD DATABASE
+RawSession: SESSION RAW
+PreparedSession: PREPARED SESSION
+
+# --- Main flow ---
+
+IngestionSystemOrchestrator.a -> IngestionSystemOrchestrator.a: "1: run()"
+
+IngestionSystemOrchestrator.a -> StorageController.a: "addRecord()"
+
+IngestionSystemOrchestrator.a -> RawSession.a: " createRawSession()"
+
+IngestionSystemOrchestrator.a -> StorageController.a: "deleteRecord()"
+
+IngestionSystemOrchestrator.a -> RawSession.a: " checkSamples()"
+
+IngestionSystemOrchestrator.a -> RawSession.a: " correctSamples()"
+
+IngestionSystemOrchestrator.a -> RawSession.a: " extractFeatures()"
+
+IngestionSystemOrchestrator.a -> PreparedSession.a: " prepareSession()"
