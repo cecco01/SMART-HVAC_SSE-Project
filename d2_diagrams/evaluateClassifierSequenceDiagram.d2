@@ -1,0 +1,57 @@
+shape: sequence_diagram
+
+data_analyst: Data Analyst {shape: person}
+eval_sys_orch: EvaluationSystemOrchestrator
+config_params: ConfigurationParameters
+labels_buffer_ctrl: LabelsBufferController
+eval_report_model: EvaluationReportModel
+eval_report_view: EvaluationReportView
+eval_json_io: EvaluationJsonIO
+
+opt: {
+  data_analyst.a."Setting of min_labels,\nmax_errors and\n max_consecutive_errors"
+  data_analyst.a -> eval_sys_orch.a: 0: SetParameters()
+  eval_sys_orch.a -> config_params.a: 0.1: SetParameters()
+}
+
+data_analyst.a -> eval_sys_orch.b: 1: EvaluateClassifier()
+eval_sys_orch.b -> config_params.a: 1.1: LoadParameters()
+config_params.a -> eval_sys_orch.b: 1.2: parameters {style.stroke-dash: 5}
+
+
+eval_json_io.a -> eval_sys_orch.b: 2: RecvLabel()
+eval_sys_orch.b -> labels_buffer_ctrl.a: 2.1: StoreLabel()
+eval_sys_orch.b -> labels_buffer_ctrl.a: 2.2.1: GetNumLabels()
+labels_buffer_ctrl.a -> eval_sys_orch.b: 2.2.2: numLabels {style.stroke-dash: 5}
+
+alt: {
+    \[LabelsSufficient() == False\]: {
+        eval_sys_orch.b -> data_analyst.a: LABELS STORED
+    }
+    \[LabelsSufficient() == True\]: {
+        eval_sys_orch.b -> labels_buffer_ctrl.d: 3: GetLabels()
+        labels_buffer_ctrl.d -> eval_sys_orch.b: 3.1: labels {style.stroke-dash: 5}
+
+        eval_sys_orch.b -> eval_report_model.a: 4: CreateReport()
+        eval_report_model.a -> eval_sys_orch.b: 4.1: evaluationReport {style.stroke-dash: 5}
+
+        eval_sys_orch.b -> labels_buffer_ctrl.e: 5: DeleteLabels()
+
+        eval_sys_orch.b -> eval_report_view.a: 6: ShowReport()
+        eval_report_view.a -> data_analyst.a: 6.1: Report {style.stroke-dash: 5}
+
+        data_analyst.a."Analysis of the report\n and of the number of \n(consecutive) errors with\n respect to the thresholds"
+
+        data_analyst.a -> eval_sys_orch.c: 7: evaluationDecision()
+
+        alt2: {
+            label: alt
+            \[BAD classifier\]: {
+                eval_sys_orch.c -> eval_json_io.b: 7.1: SendConfiguration()
+            }
+            \[GOOD classifier\]: {
+                eval_sys_orch.c -> data_analyst.a: RETURN CONTROL
+            }
+        }
+    }
+}
