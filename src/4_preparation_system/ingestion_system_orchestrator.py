@@ -1,5 +1,20 @@
-from __future__ import annotations
+# ------------------------------------------------------------
+# ingestion_system_orchestrator.py
+# ------------------------------------------------------------
+# Questa classe è la traduzione diretta del sequence diagram:
+#
+#   run()
+#     → addRecord()
+#     → createRawSession()
+#     → deleteRecord()
+#     → checkSamples()
+#     → correctSamples()
+#     → extractFeatures()
+#
+# L’orchestrator coordina l’intero Preparation System.
+# ------------------------------------------------------------
 
+from __future__ import annotations
 from pathlib import Path
 from typing import Any, Dict, Optional
 
@@ -10,28 +25,29 @@ from .prepared_session import PreparedSession
 
 
 class IngestionSystemOrchestrator:
-    """
-    INGESTION SYSTEM ORCHESTRATOR (Application Logic Configure Systems).
-    Implementa il flusso del sequence diagram.
-    """
-
     def __init__(self, config_path: Optional[Path] = None) -> None:
+        """
+        All'avvio:
+        - carica la configurazione JSON,
+        - crea il RecordDatabase vuoto.
+        """
         if config_path is None:
             config_path = Path(__file__).parent / "config" / "ingestion_config.json"
 
-        self.ingestionConfig: IngestionConfig = IngestionConfig.from_json(config_path)
-        self.database: RecordDatabase = RecordDatabase()
-
-    # --- metodi del diagramma ---
-
-    def storageInit(self) -> None:
-        """Inizializza il RECORD DATABASE."""
+        self.ingestionConfig = IngestionConfig.from_json(config_path)
         self.database = RecordDatabase()
 
+    # ------------------------------------------------------------
+    def storageInit(self) -> None:
+        """Reset del RECORD DATABASE (opzionale)."""
+        self.database = RecordDatabase()
+
+    # ------------------------------------------------------------
     def ingestRecord(self, raw_record: Dict[str, Any]) -> None:
-        """addRecord() nel diagramma."""
+        """addRecord() nel sequence diagram."""
         self.database.addRecord(raw_record)
 
+    # ------------------------------------------------------------
     def createRawSession(self, uuid: str) -> SessionRaw:
         """createRawSession() nel diagramma."""
         record = self.database.getRecordByUUID(uuid)
@@ -39,41 +55,35 @@ class IngestionSystemOrchestrator:
             raise ValueError(f"No record found for UUID={uuid}")
         return SessionRaw.from_json(record, self.ingestionConfig)
 
+    # ------------------------------------------------------------
     def deleteRawSession(self, uuid: str) -> None:
         """deleteRecord() nel diagramma."""
         self.database.deleteRecord(uuid)
 
+    # ------------------------------------------------------------
     def run(self, raw_record: Dict[str, Any]) -> PreparedSession:
         """
-        Implementa l'intero flusso del sequence diagram:
-
-        run():
-          addRecord()
-          createRawSession()
-          deleteRecord()
-          checkSamples()
-          correctSamples()
-          extractFeatures() -> PreparedSession
+        Implementazione completa del sequence diagram.
         """
-        uuid = str(raw_record["UUID"])
+        uuid = str(raw_record["UUID"])   # identifichiamo la sessione
 
-        # addRecord()
+        # 1) addRecord()
         self.ingestRecord(raw_record)
 
-        # createRawSession()
+        # 2) createRawSession()
         raw_session = self.createRawSession(uuid)
 
-        # deleteRecord()
+        # 3) deleteRecord()
         self.deleteRawSession(uuid)
 
-        # checkSamples()
+        # 4) checkSamples()
         if not raw_session.checkSamples():
             raise ValueError("Not enough samples in raw session")
 
-        # correctSamples()
+        # 5) correctSamples()
         raw_session.correctSamples()
 
-        # extractFeatures() + prepareSession
+        # 6) extractFeatures() → PreparedSession
         prepared_session = raw_session.extractFeatures()
 
         return prepared_session
