@@ -1,0 +1,27 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Production System Configuration",
+  "type": "object",
+  "required": [
+    "label_to_both_systems",
+    "label_only_to_client",
+    "service_flag"
+  ],
+  "properties": {
+    "label_to_both_systems": {
+      "type": "integer",
+      "description": "Number of labels to send to both Evaluation System and Client during evaluation phase",
+      "minimum": 1
+    },
+    "label_only_to_client": {
+      "type": "integer",
+      "description": "Number of labels to send only to Client before starting evaluation phase",
+      "minimum": 1
+    },
+    "service_flag": {
+      "type": "boolean",
+      "description": "Flag to enable/disable service class timestamp reporting"
+    }
+  },
+  "additionalProperties": false
+}
