@@ -1,0 +1,21 @@
+{
+  "$id": "https://example.com/person.schema.json",
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "DevelopmentConfigurationParameters",
+  "type": "object",
+  "required": [
+    "SERVICE_FLAG"
+  ],
+  "properties": {
+    "SERVICE_FLAG": {
+      "type": "boolean"
+    },
+    "NUM_ITERATIONS": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "GRID_SEARCH_PARAMS": {
+      "type": "object"
+    }
+  }
+}
