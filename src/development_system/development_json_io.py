@@ -10,9 +10,10 @@ import json
 import jsonschema
 import requests
 
+
 from flask_restful import Resource, Api
 from flask import Flask, request
-from development_system.learning_set_sample import LearningSetSample
+from development_system._learning_sets import LearningSets
 
 app = Flask(__name__)
 api = Api(app)
@@ -36,10 +37,17 @@ class DevelopmentJsonIO(Resource):
 
         self._config_path = "configuration/dev_config_params.json"
         self._config_schema_path = "schemas/dev_config_schema.json"
-        self._global_config_path = "../global_configuration.json"
+        self._global_config_path = "../global_configuration_local.json"
         self._global_config_schema = "../global_configuration_schema.json"
         self._classifier_decision_path = "data/classifier_decision.json"
         self._learning_set_schema_path = "schemas/learning_set_schema.json"
+        self._learning_sets_schema_path = "schemas/learning_sets_schema.json"
+        self._num_iterations_path = "data/num_iterations.json"
+        self._num_iterations_schema_path = "schemas/num_iterations_schema.json"
+        self._learning_curve_decision_path = "data/learning_curve_decision.json"
+        self._validation_decision_path = "data/validation_decision.json"
+        self._test_decision_path = "data/test_decision.json"
+        self._decision_schema_path = "schemas/decision_schema.json"
 
     @staticmethod
     def get_instance():
@@ -53,11 +61,11 @@ class DevelopmentJsonIO(Resource):
 
         return DevelopmentJsonIO.instance
 
-    def recv_learning_sample(self):
+    def _recv_learning_sets(self):
         """
-        This method is used to get a learning sample previously saved in the queue
+        This method is used to get a complete learning sets object from the queue
         :return:
-            LearningSetSample: learning sample object previously saved in the queue
+            LearningSets: complete learning sets object with train/val/test data
         """
         return self._learning_sample_queue.get(block=True)
 
@@ -81,13 +89,50 @@ class DevelopmentJsonIO(Resource):
     def get_num_iterations(self):
         """
         This method is used to get the number of iterations for training
-        In a real implementation, this would come from user input or configuration
+        from JSON file
         :return:
             int: number of iterations
         """
-        # Simulated number of iterations
-        import random
-        return random.randint(50, 200)
+        with open(self._num_iterations_path, 'r', encoding='utf_8') as num_iter_file:
+            json_content = json.load(num_iter_file)
+        self._validate_json(json_content, self._num_iterations_schema_path)
+        return json_content['num_iterations']
+
+    def decision_learning_curve(self):
+        """
+        This method is used to obtain the decision of the ML engineer about
+        satisfaction with the learning curve from JSON file
+        :return:
+            bool: True if satisfied with learning curve, False otherwise
+        """
+        with open(self._learning_curve_decision_path, 'r', encoding='utf_8') as decision_file:
+            json_content = json.load(decision_file)
+        self._validate_json(json_content, self._decision_schema_path)
+        return json_content['decision'] == 'yes'
+
+    def decision_validation(self):
+        """
+        This method is used to obtain the decision of the ML engineer about
+        satisfaction with the validation results from JSON file
+        :return:
+            bool: True if validation is satisfactory, False otherwise
+        """
+        with open(self._validation_decision_path, 'r', encoding='utf_8') as decision_file:
+            json_content = json.load(decision_file)
+        self._validate_json(json_content, self._decision_schema_path)
+        return json_content['decision'] == 'yes'
+
+    def decision_test(self):
+        """
+        This method is used to obtain the decision of the ML engineer about
+        accepting the final classifier from JSON file
+        :return:
+            bool: True if classifier is accepted, False otherwise
+        """
+        with open(self._test_decision_path, 'r', encoding='utf_8') as decision_file:
+            json_content = json.load(decision_file)
+        self._validate_json(json_content, self._decision_schema_path)
+        return json_content['decision'] == 'yes'
 
     def _validate_json(self, json_content, json_schema_path):
         """
@@ -100,6 +145,37 @@ class DevelopmentJsonIO(Resource):
         with open(json_schema_path, 'r', encoding='utf_8') as schema:
             json_schema = json.load(schema)
         jsonschema.validate(json_content, json_schema)
+
+    def getLearningSets(self):
+        """
+        Get learning sets from the queue or generate synthetic data if queue is empty
+        :return:
+            LearningSets object with train/validation/test data
+        """
+        # Try to get complete learning sets from queue
+        learning_sets = self._recv_learning_sets()
+        
+        return learning_sets
+
+    def sendClassifier(self, classifier):
+        """
+        Send the trained classifier to the production system
+        :param classifier:
+            The classifier to be sent
+        """
+        endpoint = (f"http://{self._production_sys_ip}:"
+                   f"{self._production_sys_port}/production/classifier")
+        
+        message = {
+            'classifier': classifier,
+            'action': 'deploy'
+        }
+        
+        try:
+            response = requests.post(endpoint, json=message)
+            print(f"Classifier sent to production system: {response.status_code}")
+        except Exception as e:
+            print(f"Error sending classifier: {e}")
 
     def _set_global_configuration(self):
         """
@@ -114,13 +190,13 @@ class DevelopmentJsonIO(Resource):
         self._msg_sys_ip = json_content["Messaging System"]["ip"]
         self._msg_sys_port = json_content["Messaging System"]["port"]
 
-    def _put_learning_sample_into_queue(self, learning_sample):
+    def _put_learning_sets_into_queue(self, learning_sets):
         """
-        This private method is used to insert a learning sample into the queue
-        :param learning_sample:
-            LearningSetSample object to be inserted
+        This private method is used to insert complete learning sets into the queue
+        :param learning_sets:
+            LearningSets object to be inserted
         """
-        self._learning_sample_queue.put(learning_sample)
+        self._learning_sample_queue.put(learning_sets)
 
     def listener(self, ip_address, port):
         """
@@ -135,23 +211,34 @@ class DevelopmentJsonIO(Resource):
     def post(self):
         """
         This method is used to handle post requests to the Flask server
-        Receives learning samples with features and labels
+        Receives complete learning sets with training/validation/test data
         :return:
             The message to be sent as reply
         """
         json_content = request.get_json()
         # validation of the content received
-        self._validate_json(json_content, self._learning_set_schema_path)
+        self._validate_json(json_content, self._learning_sets_schema_path)
         
-        # Create a LearningSetSample object from the received data
-        learning_sample = LearningSetSample(
-            json_content['uuid'],
-            json_content['features'],
-            json_content['label']
-        )
+        # Create numpy arrays from the received data
+        import numpy as np
+        training_set = {
+            'features': np.array(json_content['training_set']['features']),
+            'labels': np.array(json_content['training_set']['labels'])
+        }
+        validation_set = {
+            'features': np.array(json_content['validation_set']['features']),
+            'labels': np.array(json_content['validation_set']['labels'])
+        }
+        test_set = {
+            'features': np.array(json_content['test_set']['features']),
+            'labels': np.array(json_content['test_set']['labels'])
+        }
         
-        # add the learning sample received in the queue
-        DevelopmentJsonIO.get_instance()._put_learning_sample_into_queue(learning_sample)
+        # Create LearningSets object
+        learning_sets = LearningSets(training_set, validation_set, test_set)
+        
+        # add the learning sets to the queue
+        DevelopmentJsonIO.get_instance()._put_learning_sets_into_queue(learning_sets)
         return 'OK', 201
 
 

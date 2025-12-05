@@ -1,0 +1,15 @@
+{
+  "$id": "https://example.com/decision.schema.json",
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Decision",
+  "type": "object",
+  "required": [
+    "decision"
+  ],
+  "properties": {
+    "decision": {
+      "type": "string",
+      "enum": ["yes", "no"]
+    }
+  }
+}

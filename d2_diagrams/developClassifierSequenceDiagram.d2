@@ -11,12 +11,12 @@ val_rpt_view: ValidationReportView
 test_orch: TestingOrchestrator
 test_rpt_model: TestingReportModel
 test_rpt_view: TestingReportView
-devsys_comm_controller: DevSysCommunicationController
+dev_sys_io: DevelopmentJsonIO
 
 ml_engineer.a."Set parameters"
 ml_engineer.a -> dev_sys_orch.a: 1: developClassifier()
-dev_sys_orch.a -> devsys_comm_controller.a: 1.1: getLearningSets()
-devsys_comm_controller.a -> dev_sys_orch.a: LearningSets {style.stroke-dash: 5}
+dev_sys_orch.a -> dev_sys_io.a: 1.1: getLearningSets()
+dev_sys_io.a -> dev_sys_orch.a: LearningSets {style.stroke-dash: 5}
 dev_sys_orch.a -> val_orch.a: 1.2: retrieveAverageParameters()
 val_orch.a -> dev_sys_orch.a: AverageParameters {style.stroke-dash: 5}
 dev_sys_orch.a -> ml_engineer.a: {style.stroke-dash: 5}
@@ -55,5 +55,5 @@ ml_engineer.a."Decide to accept\n or reject the classifier"
 
 ml_engineer.a -> dev_sys_orch.e: 5: classifierDecision()
 if test passed: {
-  dev_sys_orch.e -> devsys_comm_controller.b: 5.1: sendClassifier()
+  dev_sys_orch.e -> dev_sys_io.b: 5.1: sendClassifier()
 }
