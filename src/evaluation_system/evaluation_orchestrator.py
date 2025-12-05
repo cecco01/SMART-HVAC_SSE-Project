@@ -11,11 +11,11 @@ import random
 import time
 from threading import Thread
 
-from configuration_parameters import ConfigurationParameters
-from evaluation_json_io import EvaluationJsonIO
-from evaluation_report import EvaluationReportModel
-from evaluation_report_view import EvaluationReportView
-from label_storage_controller import LabelsBufferController
+from evaluation_system.configuration_parameters import ConfigurationParameters
+from evaluation_system.evaluation_json_io import EvaluationJsonIO
+from evaluation_system.evaluation_report import EvaluationReportModel
+from evaluation_system.evaluation_report_view import EvaluationReportView
+from evaluation_system.label_storage_controller import LabelsBufferController
 
 
 class EvaluationOrchestrator:
@@ -23,6 +23,7 @@ class EvaluationOrchestrator:
     This class represents the main logic of the evaluation system, it simulates
     everything related to the BPMN process EVALUATE CLASSIFIER PERFORMANCE
     """
+
     def __init__(self):
         """
         This is the constructor of the evaluation orchestrator, it initializes the
@@ -38,6 +39,9 @@ class EvaluationOrchestrator:
         # self._service_flag = ConfigurationParameters.SERVICE_FLAG
         self._num_labels_classifier = 0
         self._num_labels_expert = 0
+        self.eval_report_model = None
+        self.eval_report_view = None
+        self.eval_report_model = EvaluationReportModel()
 
     def evaluate_classifier(self):
         """
@@ -49,9 +53,9 @@ class EvaluationOrchestrator:
         """
         # starting the flask server as a thread
         listener = Thread(target=self.eval_sys_io.listener,
-                        args=(ConfigurationParameters.EVALUATION_IP,
+                          args=(ConfigurationParameters.EVALUATION_IP,
                                 ConfigurationParameters.EVALUATION_PORT),
-                        daemon=True)
+                          daemon=True)
         listener.start()
         print("Evaluation system started")
 
@@ -75,8 +79,7 @@ class EvaluationOrchestrator:
             labels = self.label_storage_controller.get_stored_labels()
 
             # generate the evaluation report
-            self.eval_report_model = EvaluationReportModel(labels)
-            self.eval_report_model.create_report()
+            self.eval_report_model.create_report(labels)
 
             # remove stored labels
             self.label_storage_controller.delete_labels()
@@ -109,13 +112,11 @@ if __name__ == "__main__":
     evaluation_orchestrator = EvaluationOrchestrator()
     evaluation_orchestrator.evaluate_classifier()
 
-    
-
-            # stop_and_go = None
-        # # if the service flag is false, the stop and go interaction pattern is used
-        # if not self._service_flag:
-        #     with open("data/stop&go.json", 'r', encoding='utf_8') as stop_and_go_file:
-        #         stop_and_go = json.load(stop_and_go_file)
+    # stop_and_go = None
+    # # if the service flag is false, the stop and go interaction pattern is used
+    # if not self._service_flag:
+    #     with open("data/stop&go.json", 'r', encoding='utf_8') as stop_and_go_file:
+    #         stop_and_go = json.load(stop_and_go_file)
 
     #     while True:
     #         if stop_and_go is None or stop_and_go["step"] == "before_evaluation":

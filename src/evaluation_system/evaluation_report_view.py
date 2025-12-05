@@ -7,7 +7,7 @@ Classes:
 """
 import json
 
-from evaluation_report import EvaluationReportModel
+from evaluation_system.evaluation_report import EvaluationReportModel
 
 
 class EvaluationReportView:
@@ -63,12 +63,12 @@ class EvaluationReportView:
         for (classifier_label, expert_label) in labels:
             eval_report["table"].append({
                 "uuid": classifier_label.get_uuid(),
-                "expert_label": expert_label.get_anomalous(),
-                "classifier_label": classifier_label.get_anomalous(),
+                "expert_label": expert_label.get_power_level(),
+                "classifier_label": classifier_label.get_power_level(),
                 "result": classifier_label.get_power_level() == expert_label.get_power_level()
             })
 
         # save the evaluation report
         with open("data/reports/report" + str(report_counter) + ".json",
                   'w', encoding='utf_8') as report_file:
-            json.dump(eval_report, report_file)
+            json.dump(eval_report, report_file, indent=4)
