@@ -11,19 +11,19 @@ class Label:
     """
     Model class to represent a label object
     """
-    def __init__(self, uuid, anomalous, label_type):
+    def __init__(self, uuid, power_level, expert):
         """
         Constructor of a label object
         :param
             uuid: identifier of the label
         :param
-            anomalous: classification of the label (as anomalous or not)
+            power_label: classification of the label (as Off, LowPower or HighPower)
         :param
-            label_type: classifier labels (0) or expert labels (1)
+            expert: classifier labels (False) or expert labels (True)
         """
         self._uuid = uuid
-        self._anomalous = anomalous
-        self._label_type = label_type
+        self._power_level = power_level
+        self._expert = expert
 
     def get_uuid(self):
         """
@@ -32,19 +32,19 @@ class Label:
         """
         return self._uuid
 
-    def get_anomalous(self):
+    def get_power_level(self):
         """
         :return:
-            _anomalous: classification of the label (as anomalous or not)
+            _power_level: classification of the label (as Off, LowPower or HighPower)
         """
-        return self._anomalous
+        return self._power_level
 
-    def get_label_type(self):
+    def get_expert(self):
         """
         :return:
-            _label_type: classifier labels (0) or expert labels (1)
+            _expert: classifier labels (False) or expert labels (True)
         """
-        return self._label_type
+        return self._expert
 
     def set_uuid(self, new_uuid):
         """
@@ -53,19 +53,19 @@ class Label:
         """
         self._uuid = new_uuid
 
-    def set_anomalous(self, new_anomalous):
+    def set_power_level(self, new_power_level):
         """
         :param
-            new_anomalous: classification of the label to be set
+            new_power_level: classification of the label to be set
         """
-        self._anomalous = new_anomalous
+        self._power_level = new_power_level
 
-    def set_label_type(self, new_label_type):
+    def set_expert(self, new_expert):
         """
         :param
-            new_label_type: label type to be set (expert or classifier)
+            new_expert: label type to be set (expert or classifier)
         """
-        self._label_type = new_label_type
+        self._expert = new_expert
 
     def to_dict(self):
         """
@@ -74,6 +74,6 @@ class Label:
         """
         return {
             'uuid': self._uuid,
-            'anomalous': self._anomalous,
-            'label_type': self._label_type
+            'power_level': self._power_level,
+            'expert': self._expert
         }

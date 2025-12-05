@@ -5,7 +5,8 @@ Author: Francesco Barcherini
 Classes:
     ConfigurationParameters: static class to hold configuration parameters
 """
-from evaluation_system.evaluation_json_io import EvaluationJsonIO
+import json
+import jsonschema
 
 
 class ConfigurationParameters:
@@ -24,13 +25,41 @@ class ConfigurationParameters:
     SERVICE_PORT = None
 
     @staticmethod
+    def get_json(json_path, json_schema_path):
+        """
+        This method is used to get a json file and validate it with a schema
+        :param
+            json_path: path of the json file
+        :param
+            json_schema_path: path of the schema file
+        :return:
+            json_data: data contained in the json file
+        """
+        with open(json_path, 'r') as json_file:
+            json_data = json.load(json_file)
+
+        with open(json_schema_path, 'r') as schema_file:
+            schema_data = json.load(schema_file)
+
+        jsonschema.validate(instance=json_data, schema=schema_data)
+
+        return json_data
+
+    @staticmethod
     def initialize_config_params():
         """
         This method is used to initialize the configuration parameters. It's a static method
         and all the attributes initialized are static.
         """
-        eval_sys_io = EvaluationJsonIO.get_instance()
-        json_params, json_global_params = eval_sys_io.recv_config_params()
+        # Retrieve configuration parameters from json files
+        json_params = ConfigurationParameters.get_json(
+            "./configuration/eval_config_params.json",
+            "./schemas/eval_config_schema.json"
+        )
+        json_global_params = ConfigurationParameters.get_json(
+            "../global_configuration.json",
+            "../global_configuration_schema.json"
+        )
 
         ConfigurationParameters.MAX_ERRORS = json_params['MAX_ERRORS']
         ConfigurationParameters.MAX_CONSECUTIVE_ERRORS = json_params['MAX_CONSECUTIVE_ERRORS']

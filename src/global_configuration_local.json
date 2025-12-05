@@ -1,0 +1,34 @@
+{
+  "Messaging System": {
+    "ip": "127.0.0.1",
+    "port": 8000
+  },
+  "Service Class": {
+    "ip": "127.0.0.1",
+    "port": 8000
+  },
+  "Ingestion System": {
+    "ip": "127.0.0.1",
+    "port": 8001
+  },
+  "Preparation System": {
+    "ip": "127.0.0.1",
+    "port": 8002
+  },
+  "Segregation System": {
+    "ip": "127.0.0.1",
+    "port": 8003
+  },
+  "Development System": {
+    "ip": "127.0.0.1",
+    "port": 8004
+  },
+  "Production System": {
+    "ip": "0.0.0.0",
+    "port": 8005
+  },
+  "Evaluation System": {
+    "ip": "127.0.0.1",
+    "port": 8006
+  }
+}

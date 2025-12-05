@@ -12,7 +12,7 @@ import requests
 
 from flask_restful import Resource, Api
 from flask import Flask, request
-from evaluation_system.label import Label
+from label import Label
 
 app = Flask(__name__)
 api = Api(app)
@@ -34,10 +34,10 @@ class EvaluationJsonIO(Resource):
         self._set_global_configuration()
         self._label_queue = queue.Queue()
 
-        self._config_path = "configuration/eval_config_params.json"
-        self._config_schema_path = "schemas/eval_config_schema.json"
-        self._global_config_path = "../global_configuration.json"
-        self._global_config_schema = "../global_configuration_schema.json"
+        # self._config_path = "configuration/eval_config_params.json"
+        # self._config_schema_path = "schemas/eval_config_schema.json"
+        # self._global_config_path = "../global_configuration.json"
+        # self._global_config_schema = "../global_configuration_schema.json"
         self._classifier_decision_path = "data/classifier_decision.json"
         self._classifier_decision_schema_path = "schemas/decision_schema.json"
         self._restart_config_path = "../development_system/configuration/restart_configuration.json"
@@ -64,19 +64,19 @@ class EvaluationJsonIO(Resource):
         """
         return self._label_queue.get(block=True)
 
-    def send_timestamp(self, timestamp, phase): # For testing purposes
-        """
-        This method is used to send a timestamp to the service class
-        :param timestamp:
-            Actual timestamp
-        :param phase:
-            Type of message to be sent ("start", "end")
-        """
-        endpoint = ("http://" + self._service_class_ip + ":"
-        + str(self._service_class_port)
-        + "/service/log_timestamp")
-        message = {'system': 'Evaluation System', 'phase' : phase, 'timestamp': timestamp}
-        requests.post(endpoint, json=message)
+    # def send_timestamp(self, timestamp, phase): # For testing purposes
+    #     """
+    #     This method is used to send a timestamp to the service class
+    #     :param timestamp:
+    #         Actual timestamp
+    #     :param phase:
+    #         Type of message to be sent ("start", "end")
+    #     """
+    #     endpoint = ("http://" + self._service_class_ip + ":"
+    #     + str(self._service_class_port)
+    #     + "/service/log_timestamp")
+    #     message = {'system': 'Evaluation System', 'phase' : phase, 'timestamp': timestamp}
+    #     requests.post(endpoint, json=message)
 
     def send_restart_configuration(self):
         """
@@ -87,24 +87,24 @@ class EvaluationJsonIO(Resource):
         restart_config = {"action" : "restart"}
         requests.post(endpoint, json=restart_config)
 
-    def recv_config_params(self):
-        """
-        This method is used to simulate the reception of the configuration parameters.
-        It reads from the configuration file the values
-        :return:
-            A tuple composed of: the parameters to initialize the parameters of the
-            evaluation system, the parameters used to initialize ips and
-            ports of the other system
-        """
-        with open(self._config_path, 'r', encoding='utf_8') as config_params:
-            json_content = json.load(config_params)
-        self._validate_json(json_content, self._config_schema_path)
-        with open(self._global_config_path, 'r', encoding='utf_8') as global_config_params:
-            global_json_content = json.load(global_config_params)
-        self._validate_json(global_json_content, self._global_config_schema)
-        return json_content, global_json_content
+    # def recv_config_params(self):
+    #     """
+    #     This method is used to simulate the reception of the configuration parameters.
+    #     It reads from the configuration file the values
+    #     :return:
+    #         A tuple composed of: the parameters to initialize the parameters of the
+    #         evaluation system, the parameters used to initialize ips and
+    #         ports of the other system
+    #     """
+    #     with open(self._config_path, 'r', encoding='utf_8') as config_params:
+    #         json_content = json.load(config_params)
+    #     self._validate_json(json_content, self._config_schema_path)
+    #     with open(self._global_config_path, 'r', encoding='utf_8') as global_config_params:
+    #         global_json_content = json.load(global_config_params)
+    #     self._validate_json(global_json_content, self._global_config_schema)
+    #     return json_content, global_json_content
 
-    def get_classifier_decision(self):
+    def get_evaluation_decision(self):
         """
         This method is used to obtain the decision of the human about the goodness
         of the classifier
@@ -168,11 +168,7 @@ class EvaluationJsonIO(Resource):
         json_content = request.get_json()
         # validation of the content received
         self._validate_json(json_content, self._label_schema_path)
-        if json_content['sender'] == "expert":
-            label_type = 1
-        else:
-            label_type = 0
-        label = Label(json_content['uuid'], json_content['anomalous'], label_type)
+        label = Label(json_content['uuid'], json_content['power_level'], json_content['expert'])
         # add the label received in the queue
         EvaluationJsonIO.get_instance()._put_label_into_queue(label)
         return 'OK', 201

@@ -3,13 +3,14 @@ Module: label_storage_controller.py
 Author: Francesco Barcherini
 
 Classes:
-    LabelStorageController: class which is used to handle the storage of labels
+    LabelsBufferController: class which is used to handle the storage of labels
 """
 from database.database_manager import DatabaseManager
-from evaluation_system.label import Label
+from label import Label
+from configuration_parameters import ConfigurationParameters
 
 
-class LabelStorageController:
+class LabelsBufferController:
     """
     This class is used to handle the storage of labels
     """
@@ -23,18 +24,18 @@ class LabelStorageController:
         """
         self.db = DatabaseManager(db_name)
 
-    def create_label_table(self):
+    def create_labels_table(self):
         """
         This method is used to create the table containing the labels
         """
-        table = "label"
+        table = "labels"
         query = f"DROP TABLE if exists {table};"
         self.db.commit_query(query)
         query = f"CREATE TABLE if not exists {table} (" \
                 "uuid VARCHAR(255)," \
-                "anomalous INT," \
-                "label_type INT," \
-                "PRIMARY KEY (uuid, anomalous, label_type));"
+                "power_level VARCHAR(15)," \
+                "expert BOOLEAN," \
+                "PRIMARY KEY (uuid, power_level, expert));"
 
         self.db.commit_query(query)
 
@@ -45,11 +46,11 @@ class LabelStorageController:
             label: label to be stored
         """
         uuid = label.get_uuid()
-        anomalous = label.get_anomalous()
-        label_type = label.get_label_type()
+        power_level = label.get_power_level()
+        expert = label.get_expert()
 
-        table = "label"
-        query = f"INSERT INTO {table} VALUES (\"{uuid}\", {anomalous}, {label_type});"
+        table = "labels"
+        query = f"INSERT INTO {table} VALUES (\"{uuid}\", {power_level}, {expert});"
         self.db.commit_query(query)
 
     def remove_label(self, labels):
@@ -58,36 +59,79 @@ class LabelStorageController:
         :param
             labels: list of labels to be removed
         """
-        table = "label"
+        table = "labels"
         for label in labels:
             uuid = label.get_uuid()
-            anomalous = label.get_anomalous()
-            label_type = label.get_label_type()
+            power_level = label.get_power_level()
+            expert = label.get_expert()
             query = f"DELETE FROM {table} WHERE uuid=\"{uuid}\" " \
-                    f"AND anomalous={anomalous} AND label_type={label_type};"
+                    f"AND power_level={power_level} AND expert={expert};"
             self.db.commit_query(query)
+    
+    def delete_labels(self):
+        """
+        This method is used to delete all the labels stored in the database
+        """
+        table = "labels"
+        query = f"DELETE FROM {table};"
+        self.db.commit_query(query)
 
     # function used to get, ordered by uuid, a number of labels to generate
     # the evaluation report
-    def get_stored_labels(self, num_labels):
+    def get_stored_labels(self, num_labels = -1):
         """
         This method is used to apply a select query to get an ordered list of labels
         :param
             num_labels: number of labels to be returned
         :return:
-            classifier_labels: list of classifier labels
-            expert_labels: list of expert labels
+            labels: list of pairs of labels (classifier label, expert label)
         """
-        table = "label"
-        query = f"SELECT * FROM {table} ORDER BY uuid LIMIT {num_labels};"
+        table = "labels"
+        query = f"""
+            SELECT t1.*, t2.*
+            FROM {table} AS t1 
+                JOIN {table} AS t2 
+                ON t1.uuid = t2.uuid 
+            WHERE t1.expert=0 AND t2.expert=1
+            ORDER BY t1.uuid 
+            LIMIT {2*num_labels};
+        """
         rows = self.db.select_query(query)
 
-        classifier_labels = []
-        expert_labels = []
+        labels = []
         for row in rows:
-            if row[2] == 0:
-                classifier_labels.append(Label(row[0], row[1], row[2]))
-            else:
-                expert_labels.append(Label(row[0], row[1], row[2]))
+            classifier_label = Label(row[0], row[1], row[2])
+            expert_label = Label(row[3], row[4], row[5])
+            labels.append((classifier_label, expert_label))
+        return labels
+    
+    def get_num_labels(self):
+        """
+        This method is used to get the number of classifier labels stored in the database
+        :return:
+            num_labels: number of labels stored
+        """
+        table = "labels"
+        query = f"""
+            SELECT COUNT(t1.uuid)
+            FROM {table} AS t1 
+                JOIN {table} AS t2 
+                ON t1.uuid = t2.uuid 
+            WHERE t1.expert=0 AND t2.expert=1;
+        """
+        row = self.db.select_single_return(query)
+        num_labels = row[0]
+        return num_labels
+    
+    def labels_sufficient(self):
+        """
+        This method is used to check if the number of labels stored is sufficient to
+        generate the evaluation report
+        :return:
+            sufficient: boolean value indicating if the number of labels is sufficient
+        """
+        num_labels = self.get_num_labels()
+        required_labels = ConfigurationParameters.MIN_LABELS
+        sufficient = num_labels >= required_labels
+        return sufficient
 
-        return classifier_labels, expert_labels
