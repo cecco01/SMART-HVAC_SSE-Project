@@ -81,6 +81,7 @@ class EvaluationJsonIO(Resource):
         """
         This method is used to send the restart configuration to the service class
         """
+        print("Sending restart configuration to Messaging System")
         endpoint = "http://" + self._msg_sys_ip + ':' + \
                    str(self._msg_sys_port) + "/service/messaging_system"
         restart_config = {"action": "restart"}
@@ -136,7 +137,7 @@ class EvaluationJsonIO(Resource):
         This private method is used to set the parameters related to
         ips and ports of the other systems
         """
-        with open("../global_configuration_local.json", 'r', encoding='utf_8') as configuration:
+        with open("../global_configuration.json", 'r', encoding='utf_8') as configuration:
             json_content = json.load(configuration)
         self._validate_json(json_content, "../global_configuration_schema.json")
         self._service_class_ip = json_content["Service Class"]["ip"]

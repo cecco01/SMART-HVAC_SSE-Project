@@ -93,7 +93,6 @@ class EvaluationOrchestrator:
             if index == 1:  # 20%
                 # classifier is good (both thresholds are satisfied)
                 print("Good classifier")
-                continue
             else:  # 80%
                 # classifier is not good (one of the two threshold is not satisfied)
                 print("Bad classifier")

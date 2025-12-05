@@ -57,7 +57,7 @@ class ConfigurationParameters:
             "./schemas/eval_config_schema.json"
         )
         json_global_params = ConfigurationParameters.get_json(
-            "../global_configuration_local.json",
+            "../global_configuration.json",
             "../global_configuration_schema.json"
         )
 
