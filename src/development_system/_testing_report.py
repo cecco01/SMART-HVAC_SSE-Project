@@ -11,7 +11,7 @@ class TestingReport:
     """
     Class that represent the model of the TestingReport
     """
-    def __init__(self, accuracy, precision, recall, f1_score, confusion_matrix):
+    def __init__(self, accuracy, precision, recall, f1_score, classifier=None, confusion_matrix=None):
         """
         Constructor of the TestingReport
         :param accuracy:
@@ -22,13 +22,16 @@ class TestingReport:
             Recall of the classifier on test set
         :param f1_score:
             F1 score of the classifier on test set
+        :param classifier:
+            The trained classifier object (optional)
         :param confusion_matrix:
-            Confusion matrix of the classifier on test set
+            Confusion matrix of the classifier on test set (optional)
         """
         self._accuracy = accuracy
         self._precision = precision
         self._recall = recall
         self._f1_score = f1_score
+        self._classifier = classifier
         self._confusion_matrix = confusion_matrix
 
     def get_accuracy(self):
@@ -58,6 +61,13 @@ class TestingReport:
             F1 score metric
         """
         return self._f1_score
+    
+    def get_classifier(self):
+        """
+        :return:
+            The trained classifier object
+        """
+        return self._classifier
 
     def get_confusion_matrix(self):
         """

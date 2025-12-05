@@ -5,7 +5,7 @@ Author: Antonio Ciociola
 Classes:
     TestingReportModel: class that manages testing report data
 """
-from development_system.testing_report import TestingReport
+from development_system._testing_report import TestingReport
 
 
 class TestingReportModel:

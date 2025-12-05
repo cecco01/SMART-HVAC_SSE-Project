@@ -6,7 +6,7 @@ Classes:
     LearningCurveModel: class that generates learning curves
 """
 import random
-from development_system.learning_curve import LearningCurve
+from development_system._learning_curve import LearningCurve
 
 
 class LearningCurveModel:

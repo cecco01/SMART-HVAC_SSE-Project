@@ -5,7 +5,10 @@ Author: Antonio Ciociola
 Classes:
     TestingOrchestrator: class that handles testing of the classifier
 """
-import random
+import numpy as np
+from sklearn.metrics import accuracy_score, precision_score, recall_score, f1_score
+from development_system._testing_report import TestingReport
+from development_system.training_orchestrator import TrainingOrchestrator
 
 
 class TestingOrchestrator:
@@ -19,30 +22,65 @@ class TestingOrchestrator:
         self._classifier = None
         self._test_results = None
 
-    def testClassifier(self, classifier):
+    def testClassifier(self, classifier_params, learning_sets):
         """
         Test the classifier and generate metrics
-        :param classifier:
-            The classifier to test
+        :param classifier_params:
+            Parameters of the best classifier from validation
+        :param learning_sets:
+            LearningSets object with test data
+        :return:
+            TestingReport with metrics
         """
-        self._classifier = classifier
+        print("\n=== Testing Classifier ===")
         
-        # Simulated testing process - in real implementation would use actual test data
-        print("Testing classifier on test set...")
+        # Get test data
+        X_test = learning_sets.get_test_features()
+        y_test = learning_sets.get_test_labels()
         
-        # Generate random metrics (simulated)
-        self._test_results = {
-            'accuracy': random.uniform(0.75, 0.95),
-            'precision': random.uniform(0.7, 0.9),
-            'recall': random.uniform(0.7, 0.9),
-            'f1_score': random.uniform(0.7, 0.9),
-            'confusion_matrix': [
-                [random.randint(80, 100), random.randint(0, 20)],
-                [random.randint(0, 20), random.randint(80, 100)]
-            ]
-        }
+        # Train classifier with best parameters on full training+validation set
+        trainer = TrainingOrchestrator()
+        trainer.setParameters(classifier_params)
         
-        print("Testing completed")
+        # Combine training and validation data
+        X_train_full = np.vstack([
+            learning_sets.get_train_features(),
+            learning_sets.get_validation_features()
+        ])
+        y_train_full = np.hstack([
+            learning_sets.get_train_labels(),
+            learning_sets.get_validation_labels()
+        ])
+        
+        trainer.trainClassifier(X_train_full, y_train_full)
+        
+        # Make predictions on test set
+        y_pred = trainer.predict(X_test)
+        
+        # Calculate metrics
+        accuracy = accuracy_score(y_test, y_pred)
+        precision = precision_score(y_test, y_pred, average='weighted', zero_division=0)
+        recall = recall_score(y_test, y_pred, average='weighted', zero_division=0)
+        f1 = f1_score(y_test, y_pred, average='weighted', zero_division=0)
+        
+        print(f"\nTest Results:")
+        print(f"  Accuracy:  {accuracy:.4f}")
+        print(f"  Precision: {precision:.4f}")
+        print(f"  Recall:    {recall:.4f}")
+        print(f"  F1 Score:  {f1:.4f}")
+        
+        # Create testing report
+        testing_report = TestingReport(
+            accuracy=accuracy,
+            precision=precision,
+            recall=recall,
+            f1_score=f1,
+            classifier=trainer.getClassifier()
+        )
+        
+        self._classifier = trainer.getClassifier()
+        self._test_results = testing_report
+        return testing_report
 
     def getTestResults(self):
         """

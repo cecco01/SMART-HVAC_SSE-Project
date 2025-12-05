@@ -24,6 +24,8 @@ class TestingReportView:
         :param testing_report:
             TestingReport object to be displayed
         """
+        import os
+        
         self.report_counter += 1
         
         testing_report_dict = testing_report.to_dict()
@@ -37,9 +39,14 @@ class TestingReportView:
             "confusion_matrix": testing_report_dict["confusion_matrix"]
         }
         
+        # Determine the correct path to data/reports
+        current_dir = os.path.dirname(os.path.abspath(__file__))
+        data_dir = os.path.join(current_dir, "data", "reports")
+        os.makedirs(data_dir, exist_ok=True)
+        filepath = os.path.join(data_dir, f"testing_report_{self.report_counter}.json")
+        
         # Save the testing report
-        with open(f"data/reports/testing_report_{self.report_counter}.json",
-                  'w', encoding='utf_8') as report_file:
+        with open(filepath, 'w', encoding='utf_8') as report_file:
             json.dump(testing_report_json, report_file, indent=2)
         
-        print(f"Testing report saved to data/reports/testing_report_{self.report_counter}.json")
+        print(f"Testing report saved to {filepath}")

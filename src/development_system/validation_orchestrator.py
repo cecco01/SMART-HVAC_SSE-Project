@@ -5,8 +5,11 @@ Author: Antonio Ciociola
 Classes:
     ValidationOrchestrator: class that handles validation of the classifier
 """
-import random
-from development_system.validation_report_model import ValidationReportModel
+import numpy as np
+from sklearn.model_selection import cross_val_score
+from development_system._grid_search_parameters import GridSearchParameters
+from development_system._validation_report import ValidationReport
+from development_system.training_orchestrator import TrainingOrchestrator
 
 
 class ValidationOrchestrator:
@@ -18,7 +21,8 @@ class ValidationOrchestrator:
         """
         Initialization of Validation Orchestrator
         """
-        self.validation_report_model = ValidationReportModel()
+        self._best_params = None
+        self._validation_results = []
 
     def retrieveAverageParameters(self):
         """
@@ -26,57 +30,75 @@ class ValidationOrchestrator:
         :return:
             Dictionary of average parameters
         """
-        # In a real implementation, this would analyze previous runs
-        # For now, we return simulated average parameters
+        # Default parameters for HVAC MLPClassifier
         average_params = {
-            'learning_rate': 0.01,
-            'max_depth': 5,
-            'n_estimators': 100,
-            'min_samples_split': 2
+            'hidden_layer_sizes': (100, 50),
+            'max_iter': 200,
+            'learning_rate_init': 0.001
         }
         print(f"Retrieved average parameters: {average_params}")
         return average_params
 
-    def gridSearch(self, training_orchestrator):
+    def gridSearch(self, grid_search_params, learning_sets):
         """
         Perform grid search over hyperparameters configurations
-        :param training_orchestrator:
-            TrainingOrchestrator instance to use for training with different configurations
+        :param grid_search_params:
+            GridSearchParameters object with parameter combinations
+        :param learning_sets:
+            LearningSets object with train/validation data
         :return:
             ValidationReport object with results from grid search
         """
-        print("Starting grid search...")
+        print("\n=== Starting Grid Search Validation ===")
         
-        # Reset the validation report model
-        self.validation_report_model.reset()
+        # Get all parameter combinations
+        param_combinations = grid_search_params.get_parameter_combinations()
+        print(f"Testing {len(param_combinations)} parameter combinations")
         
-        # Define hyperparameter configurations to test
-        configurations = [
-            {'learning_rate': 0.001, 'max_depth': 3, 'n_estimators': 50},
-            {'learning_rate': 0.01, 'max_depth': 5, 'n_estimators': 100},
-            {'learning_rate': 0.1, 'max_depth': 7, 'n_estimators': 150},
-            {'learning_rate': 0.01, 'max_depth': 10, 'n_estimators': 200},
-        ]
+        # Prepare data
+        X_train = learning_sets.get_train_features()
+        y_train = learning_sets.get_train_labels()
+        X_val = learning_sets.get_validation_features()
+        y_val = learning_sets.get_validation_labels()
         
-        # For each configuration
-        for config in configurations:
-            print(f"Testing configuration: {config}")
+        best_score = -1
+        best_params = None
+        all_scores = []
+        
+        # Test each parameter combination
+        for idx, params in enumerate(param_combinations):
+            print(f"\nTesting configuration {idx + 1}/{len(param_combinations)}: {params}")
             
-            # Step 3.1.1: Set parameters
-            training_orchestrator.setParameters(config)
+            # Train with these parameters
+            trainer = TrainingOrchestrator()
+            trainer.setParameters(params)
+            trainer.trainClassifier(X_train, y_train)
             
-            # Step 3.1.2: Train classifier
-            training_orchestrator.trainClassifier()
+            # Validate on validation set
+            predictions = trainer.predict(X_val)
+            score = np.mean(predictions == y_val)
+            all_scores.append(score)
             
-            # Simulate validation score (in real implementation would use actual validation data)
-            validation_score = random.uniform(0.7, 0.95)
+            print(f"Validation accuracy: {score:.4f}")
             
-            # Step 3.1.3: Add data to validation report
-            self.validation_report_model.addDataValidationReport(config, validation_score)
+            # Track best parameters
+            if score > best_score:
+                best_score = score
+                best_params = params
+                
+        print(f"\n=== Grid Search Complete ===")
+        print(f"Best validation score: {best_score:.4f}")
+        print(f"Best parameters: {best_params}")
         
-        # Generate and return the validation report
-        validation_report = self.validation_report_model.generateReport()
-        print("Grid search completed")
+        # Create validation report
+        validation_report = ValidationReport(
+            best_params=best_params,
+            best_score=best_score,
+            all_scores=all_scores,
+            param_combinations=param_combinations
+        )
         
+        self._best_params = best_params
         return validation_report
+
 

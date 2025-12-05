@@ -1,0 +1,66 @@
+{
+  "$id": "https://example.com/learning_set.schema.json",
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "LearningSet",
+  "type": "object",
+  "required": [
+    "uuid",
+    "features",
+    "label"
+  ],
+  "properties": {
+    "uuid": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "features": {
+      "type": "object",
+      "required": [
+        "mean_gen_power",
+        "solar_share",
+        "delta_T_target",
+        "delta_T_out",
+        "num_temp_changes",
+        "time_of_day",
+        "day_season"
+      ],
+      "properties": {
+        "mean_gen_power": {
+          "type": "number",
+          "description": "Mean generated power from solar (Watts)"
+        },
+        "solar_share": {
+          "type": "number",
+          "description": "Ratio of solar power to home power"
+        },
+        "delta_T_target": {
+          "type": "number",
+          "description": "Target temperature - room temperature (°C)"
+        },
+        "delta_T_out": {
+          "type": "number",
+          "description": "Outside temperature - room temperature (°C)"
+        },
+        "num_temp_changes": {
+          "type": "integer",
+          "description": "Number of temperature changes"
+        },
+        "time_of_day": {
+          "type": "integer",
+          "enum": [0, 1, 2, 3],
+          "description": "0=morning, 1=afternoon, 2=evening, 3=night"
+        },
+        "day_season": {
+          "type": "integer",
+          "enum": [0, 1, 2, 3],
+          "description": "0=spring, 1=summer, 2=autumn, 3=winter"
+        }
+      }
+    },
+    "label": {
+      "type": "integer",
+      "enum": [0, 1, 2],
+      "description": "0=Off, 1=LowPower, 2=HighPower"
+    }
+  }
+}

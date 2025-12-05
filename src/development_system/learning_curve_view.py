@@ -24,6 +24,8 @@ class LearningCurveView:
         :param learning_curve:
             LearningCurve object to be displayed
         """
+        import os
+        
         self.curve_counter += 1
         
         learning_curve_dict = learning_curve.to_dict()
@@ -34,9 +36,18 @@ class LearningCurveView:
             "val_scores": learning_curve_dict["val_scores"]
         }
         
+        # Determine the correct path to data/reports
+        # Try to find the development_system directory
+        current_dir = os.path.dirname(os.path.abspath(__file__))
+        data_dir = os.path.join(current_dir, "data", "reports")
+        
+        # Create directory if it doesn't exist
+        os.makedirs(data_dir, exist_ok=True)
+        
+        filepath = os.path.join(data_dir, f"learning_curve_{self.curve_counter}.json")
+        
         # Save the learning curve
-        with open(f"data/reports/learning_curve_{self.curve_counter}.json",
-                  'w', encoding='utf_8') as curve_file:
+        with open(filepath, 'w', encoding='utf_8') as curve_file:
             json.dump(learning_curve_json, curve_file, indent=2)
         
-        print(f"Learning curve saved to data/reports/learning_curve_{self.curve_counter}.json")
+        print(f"Learning curve saved to {filepath}")

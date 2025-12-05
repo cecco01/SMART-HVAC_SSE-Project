@@ -1,0 +1,8 @@
+{
+  "report_id": 1,
+  "accuracy": 0.885,
+  "precision": 0.8921380970011107,
+  "recall": 0.885,
+  "f1_score": 0.88664994425864,
+  "confusion_matrix": null
+}

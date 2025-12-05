@@ -7,8 +7,9 @@ Classes:
     the development system
 """
 import json
+import random
 
-from development_system.configuration_parameters import ConfigurationParameters
+from development_system._configuration_parameters import ConfigurationParameters
 from development_system.development_json_io import DevelopmentJsonIO
 from development_system.training_orchestrator import TrainingOrchestrator
 from development_system.validation_orchestrator import ValidationOrchestrator
@@ -49,6 +50,59 @@ class DevelopmentSystemOrchestrator:
         
         self._service_flag = ConfigurationParameters.SERVICE_FLAG
 
+    def _loadStopAndGo(self):
+        """
+        This method loads the stop&go configuration from file
+        :return:
+            Dictionary with stop&go parameters
+        """
+        stop_and_go = "Start"
+        if not self._service_flag:
+            with open("data/stop&go.json", 'r', encoding='utf_8') as stop_and_go_file:
+                stop_and_go = json.load(stop_and_go_file)
+        return stop_and_go
+
+    def _storeStopAndGo(self, stop_and_go):
+        """
+        This method stores the stop&go configuration to file
+        :param stop_and_go:
+            Dictionary with stop&go parameters
+        :return:
+        """
+        with open("data/stop&go.json", 'w', encoding='utf_8') as stop_and_go_file:
+            json.dump(stop_and_go, stop_and_go_file, indent=2)
+
+    def _getNumIterations(self):
+        if not self._service_flag:
+            num_iterations = self.dev_sys_io.get_num_iterations()
+        else:    
+            num_iterations = random.randint(50, 150)
+        return num_iterations
+    
+    def _getLearningCurveDecision(self):
+        if not self._service_flag:
+            decision = input("Satisfied with learning curve? (yes/no): ")
+            satisfied_with_learning_curve = (decision.lower() == 'yes')
+        else:
+            satisfied_with_learning_curve = random.choice([True, False]) 
+        return satisfied_with_learning_curve
+
+    def _getValidationReportDecision(self):
+        if not self._service_flag:
+            decision = input("Is validation satisfactory? (yes/no): ")
+            classifier_is_valid = (decision.lower() == 'yes')
+        else:
+            classifier_is_valid = random.choice([True, False])
+        return classifier_is_valid
+    
+    def _getTestDecision(self):
+        if not self._service_flag:
+            decision = input("Accept classifier? (yes/no): ")
+            test_passed = (decision.lower() == 'yes')
+        else:
+            test_passed = random.choice([True, False])
+        return test_passed
+
     def developClassifier(self):
         """
         This method represents the behavior of the development system, following the
@@ -56,38 +110,58 @@ class DevelopmentSystemOrchestrator:
         validation, and testing until a valid classifier is developed.
         :return:
         """
-        print("Development System started")
+        from development_system._grid_search_parameters import GridSearchParameters
         
-        stop_and_go = None
-        # If the service flag is false, the stop and go interaction pattern is used
-        if not self._service_flag:
-            with open("data/stop&go.json", 'r', encoding='utf_8') as stop_and_go_file:
-                stop_and_go = json.load(stop_and_go_file)
+        print("\n" + "="*70)
+        print("DEVELOPMENT SYSTEM STARTED")
+        print("="*70)
+        
+        stop_and_go = self._loadStopAndGo()
 
-        # Step 1: Retrieve average parameters from validation orchestrator
+        # Step 1.1: Get learning sets from communication controller
+        learning_sets = self.devsys_comm_controller.getLearningSets()
+        print(f"\n✓ Learning sets received")
+        print(f"  Training samples: {learning_sets.get_train_features().shape[0]}")
+        print(f"  Validation samples: {learning_sets.get_validation_features().shape[0]}")
+        print(f"  Test samples: {learning_sets.get_test_features().shape[0]}")
+
+        # Step 1.2: Retrieve average parameters from validation orchestrator
         average_parameters = self.validation_orchestrator.retrieveAverageParameters()
-        print(f"Average parameters retrieved: {average_parameters}")
+        print(f"\n✓ Average parameters retrieved: {average_parameters}")
 
         classifier_is_valid = False
+        validation_iteration = 0
         
         while not classifier_is_valid:
+            validation_iteration += 1
+            print(f"\n{'='*70}")
+            print(f"VALIDATION ITERATION {validation_iteration}")
+            print(f"{'='*70}")
+            
             satisfied_with_learning_curve = False
+            training_iteration = 0
             
             # Step 2: Training loop with learning curve analysis
             while not satisfied_with_learning_curve:
-                if stop_and_go is None:
-                    # Simulate ML engineer selecting number of iterations
-                    num_iterations = self.dev_sys_io.get_num_iterations()
-                else:
-                    num_iterations = stop_and_go.get("num_iterations", 100)
+                training_iteration += 1
+                print(f"\n--- Training Iteration {training_iteration} ---")
+
+                num_iterations = self._getNumIterations()
                 
-                print(f"Setting number of iterations: {num_iterations}")
+                print(f"Setting max_iter: {num_iterations}")
                 
                 # Step 2.1: Set parameters for training
-                self.training_orchestrator.setParameters({'num_iterations': num_iterations})
+                training_params = {
+                    'hidden_layer_sizes': average_parameters.get('hidden_layer_sizes', (100, 50)),
+                    'max_iter': num_iterations,
+                    'learning_rate_init': average_parameters.get('learning_rate_init', 0.001)
+                }
+                self.training_orchestrator.setParameters(training_params)
                 
-                # Step 2.2: Train classifier
-                self.training_orchestrator.trainClassifier()
+                # Step 2.2: Train classifier with learning sets
+                X_train = learning_sets.get_train_features()
+                y_train = learning_sets.get_train_labels()
+                self.training_orchestrator.trainClassifier(X_train, y_train)
                 
                 # Step 2.3: Generate learning curve
                 learning_curve = self.learning_curve_model.generateLearningCurve()
@@ -96,59 +170,86 @@ class DevelopmentSystemOrchestrator:
                 self.learning_curve_view.showLearningCurve(learning_curve)
                 
                 # ML engineer checks the learning curve
-                if stop_and_go is None:
-                    decision = input("Satisfied with learning curve? (yes/no): ")
-                    satisfied_with_learning_curve = (decision.lower() == 'yes')
-                else:
-                    satisfied_with_learning_curve = stop_and_go.get("satisfied_learning_curve", True)
+                satisfied_with_learning_curve = self._getLearningCurveDecision()
+                
+                if not satisfied_with_learning_curve:
+                    print("Learning curve not satisfactory, training again...")
             
             # Step 3: Start validation with grid search
-            print("Starting validation with grid search...")
-            validation_report = self.validation_orchestrator.gridSearch(self.training_orchestrator)
+            print(f"\n{'='*70}")
+            print("VALIDATION PHASE - Grid Search")
+            print(f"{'='*70}")
+            
+            # Create grid search parameters
+            grid_params = GridSearchParameters({
+                'hidden_layer_sizes': [(50,), (100, 50), (100, 100)],
+                'max_iter': [150, 200],
+                'learning_rate_init': [0.001, 0.01]
+            })
+            
+            validation_report = self.validation_orchestrator.gridSearch(grid_params, learning_sets)
             
             # Step 3.2: Show validation report
             self.validation_report_view.showValidationReport(validation_report)
             
-            # ML engineer checks validation report
-            if stop_and_go is None:
-                decision = input("Is validation satisfactory? (yes/no): ")
-                classifier_is_valid = (decision.lower() == 'yes')
-            else:
-                classifier_is_valid = stop_and_go.get("validation_passed", True)
+            # Get best parameters from validation
+            best_params = validation_report.get_best_params()
+            best_score = validation_report.get_best_score()
+            print(f"\n✓ Best validation score: {best_score:.4f}")
+            print(f"✓ Best parameters: {best_params}")
+
+            classifier_is_valid = self._getValidationReportDecision()
+            
+            if not classifier_is_valid:
+                print("Validation not satisfactory, restarting training...")
+            
+        # Step 4: Test classifier with best parameters
+        print(f"\n{'='*70}")
+        print("TESTING PHASE")
+        print(f"{'='*70}")
         
-        # Step 4: Test classifier
-        print("Testing classifier on test set...")
-        classifier = self.training_orchestrator.getClassifier()
-        self.testing_orchestrator.testClassifier(classifier)
+        best_params = validation_report.get_best_params()
+        testing_report = self.testing_orchestrator.testClassifier(best_params, learning_sets)
         
-        # Step 4.2: Update test report
-        test_results = self.testing_orchestrator.getTestResults()
+        # Step 4.2: Update test report model
         self.testing_report_model.updateReport(
-            test_results['accuracy'],
-            test_results['precision'],
-            test_results['recall'],
-            test_results['f1_score'],
-            test_results['confusion_matrix']
+            testing_report.get_accuracy(),
+            testing_report.get_precision(),
+            testing_report.get_recall(),
+            testing_report.get_f1_score(),
+            testing_report.get_confusion_matrix()
         )
         
         # Step 4.3: Show test report
         test_report = self.testing_report_model.getReport()
         self.testing_report_view.showTestReport(test_report)
         
+        print(f"\n✓ Test Results:")
+        print(f"  Accuracy:  {testing_report.get_accuracy():.4f}")
+        print(f"  Precision: {testing_report.get_precision():.4f}")
+        print(f"  Recall:    {testing_report.get_recall():.4f}")
+        print(f"  F1 Score:  {testing_report.get_f1_score():.4f}")
+        
         # ML engineer decides to accept or reject classifier
-        if stop_and_go is None:
-            decision = input("Accept classifier? (yes/no): ")
-            test_passed = (decision.lower() == 'yes')
-        else:
-            test_passed = stop_and_go.get("test_passed", True)
+        test_passed = self._getTestDecision()
         
         # Step 5: Classifier decision
+        print(f"\n{'='*70}")
+        print("CLASSIFIER DECISION")
+        print(f"{'='*70}")
+        
         if test_passed:
-            print("Test passed, sending classifier to production...")
-            # Step 5.1: Send classifier
-            self.devsys_comm_controller.sendClassifier(classifier)
+            print("✓ Test passed! Sending classifier to production...")
+            # Step 5.1: Send classifier - get the actual trained classifier
+            classifier = self.testing_orchestrator.getTestResults()
+            self.devsys_comm_controller.sendClassifier(classifier.get_classifier())
+            print("✓ Classifier successfully deployed to production!")
         else:
-            print("Test failed, classifier not deployed")
+            print("✗ Test failed, classifier not deployed")
+        
+        print(f"\n{'='*70}")
+        print("DEVELOPMENT SYSTEM COMPLETED")
+        print(f"{'='*70}\n")
 
 
 if __name__ == "__main__":

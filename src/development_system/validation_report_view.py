@@ -24,6 +24,8 @@ class ValidationReportView:
         :param validation_report:
             ValidationReport object to be displayed
         """
+        import os
+        
         self.report_counter += 1
         
         validation_report_dict = validation_report.to_dict()
@@ -35,8 +37,8 @@ class ValidationReportView:
         }
         
         for i, (config, score) in enumerate(zip(
-            validation_report_dict["configurations"],
-            validation_report_dict["scores"]
+            validation_report_dict["param_combinations"],
+            validation_report_dict["all_scores"]
         )):
             validation_report_json["results"].append({
                 "configuration_id": i + 1,
@@ -44,9 +46,14 @@ class ValidationReportView:
                 "score": score
             })
         
+        # Determine the correct path to data/reports
+        current_dir = os.path.dirname(os.path.abspath(__file__))
+        data_dir = os.path.join(current_dir, "data", "reports")
+        os.makedirs(data_dir, exist_ok=True)
+        filepath = os.path.join(data_dir, f"validation_report_{self.report_counter}.json")
+        
         # Save the validation report
-        with open(f"data/reports/validation_report_{self.report_counter}.json",
-                  'w', encoding='utf_8') as report_file:
+        with open(filepath, 'w', encoding='utf_8') as report_file:
             json.dump(validation_report_json, report_file, indent=2)
         
-        print(f"Validation report saved to data/reports/validation_report_{self.report_counter}.json")
+        print(f"Validation report saved to {filepath}")

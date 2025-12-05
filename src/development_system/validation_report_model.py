@@ -5,7 +5,7 @@ Author: Antonio Ciociola
 Classes:
     ValidationReportModel: class that manages validation report data
 """
-from development_system.validation_report import ValidationReport
+from development_system._validation_report import ValidationReport
 
 
 class ValidationReportModel:
