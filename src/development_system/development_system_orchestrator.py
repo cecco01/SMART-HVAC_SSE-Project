@@ -8,6 +8,9 @@ Classes:
 """
 import json
 import random
+import logging
+import utility.colored_logging
+from threading import Thread
 
 from development_system._configuration_parameters import ConfigurationParameters
 from development_system.development_json_io import DevelopmentJsonIO
@@ -19,8 +22,29 @@ from development_system.learning_curve_view import LearningCurveView
 from development_system.validation_report_view import ValidationReportView
 from development_system.testing_report_model import TestingReportModel
 from development_system.testing_report_view import TestingReportView
-from development_system.devsys_communication_controller import DevSysCommunicationController
 
+# ANSI color codes
+COLORS = {
+    'DEBUG': '\033[36m',     # Cyan
+    'INFO': '\033[32m',      # Green
+    'WARNING': '\033[33m',   # Yellow
+    'ERROR': '\033[31m',     # Red
+    'CRITICAL': '\033[35m',  # Magenta
+}
+RESET = '\033[0m'
+
+
+class ColorFormatter(logging.Formatter):
+    def format(self, record):
+        color = COLORS.get(record.levelname, RESET)
+        message = super().format(record)
+        return f"{color}{message}{RESET}"
+
+
+handler = logging.StreamHandler()
+handler.setFormatter(ColorFormatter("[%(levelname)s] %(message)s"))
+
+logging.basicConfig(level=logging.DEBUG, handlers=[handler])
 
 class DevelopmentSystemOrchestrator:
     """
@@ -46,7 +70,6 @@ class DevelopmentSystemOrchestrator:
         self.validation_report_view = ValidationReportView()
         self.testing_report_model = TestingReportModel()
         self.testing_report_view = TestingReportView()
-        self.devsys_comm_controller = DevSysCommunicationController()
         
         self._service_flag = ConfigurationParameters.SERVICE_FLAG
 
@@ -74,33 +97,38 @@ class DevelopmentSystemOrchestrator:
 
     def _getNumIterations(self):
         if not self._service_flag:
+            input("Enter number of iterations for training")
             num_iterations = self.dev_sys_io.get_num_iterations()
         else:    
             num_iterations = random.randint(50, 150)
+        logging.info(f"Number of iterations selected: {num_iterations}")
         return num_iterations
     
     def _getLearningCurveDecision(self):
         if not self._service_flag:
-            decision = input("Satisfied with learning curve? (yes/no): ")
-            satisfied_with_learning_curve = (decision.lower() == 'yes')
+            input("Satisfied with learning curve?")
+            satisfied_with_learning_curve = self.dev_sys_io.decision_learning_curve()
         else:
-            satisfied_with_learning_curve = random.choice([True, False]) 
+            satisfied_with_learning_curve = random.choice([True, False])
+        logging.info(f"Learning curve satisfaction: {satisfied_with_learning_curve}")
         return satisfied_with_learning_curve
 
     def _getValidationReportDecision(self):
         if not self._service_flag:
-            decision = input("Is validation satisfactory? (yes/no): ")
-            classifier_is_valid = (decision.lower() == 'yes')
+            input("Is validation satisfactory?")
+            classifier_is_valid = self.dev_sys_io.decision_validation()
         else:
             classifier_is_valid = random.choice([True, False])
+        logging.info(f"Validation satisfaction: {classifier_is_valid}")
         return classifier_is_valid
     
     def _getTestDecision(self):
         if not self._service_flag:
-            decision = input("Accept classifier? (yes/no): ")
-            test_passed = (decision.lower() == 'yes')
+            input("Accept classifier?")
+            test_passed = self.dev_sys_io.decision_test()
         else:
             test_passed = random.choice([True, False])
+        logging.info(f"Test passed: {test_passed}")
         return test_passed
 
     def developClassifier(self):
@@ -112,31 +140,38 @@ class DevelopmentSystemOrchestrator:
         """
         from development_system._grid_search_parameters import GridSearchParameters
         
-        print("\n" + "="*70)
-        print("DEVELOPMENT SYSTEM STARTED")
-        print("="*70)
+        logging.info("DEVELOPMENT SYSTEM STARTED")
+        logging.warning(f"{ConfigurationParameters.DEVELOPMENT_IP} {ConfigurationParameters.DEVELOPMENT_PORT}")
+        # Start the Flask listener as a daemon thread
+        listener = Thread(target=self.dev_sys_io.listener,
+                        args=(ConfigurationParameters.DEVELOPMENT_IP,
+                              ConfigurationParameters.DEVELOPMENT_PORT),
+                        daemon=True)
+        listener.start()
+        logging.info(f"Flask listener started on {ConfigurationParameters.DEVELOPMENT_IP}:{ConfigurationParameters.DEVELOPMENT_PORT}")
         
         stop_and_go = self._loadStopAndGo()
 
         # Step 1.1: Get learning sets from communication controller
-        learning_sets = self.devsys_comm_controller.getLearningSets()
-        print(f"\n✓ Learning sets received")
-        print(f"  Training samples: {learning_sets.get_train_features().shape[0]}")
-        print(f"  Validation samples: {learning_sets.get_validation_features().shape[0]}")
-        print(f"  Test samples: {learning_sets.get_test_features().shape[0]}")
+        logging.info(f"Waiting for learning sets...")
+        learning_sets = self.dev_sys_io.getLearningSets()
+        logging.info(f"Learning sets received")
+        logging.debug(f"  Training samples: {learning_sets.get_train_features().shape[0]}")
+        logging.debug(f"  Validation samples: {learning_sets.get_validation_features().shape[0]}")
+        logging.debug(f"  Test samples: {learning_sets.get_test_features().shape[0]}")
 
         # Step 1.2: Retrieve average parameters from validation orchestrator
         average_parameters = self.validation_orchestrator.retrieveAverageParameters()
-        print(f"\n✓ Average parameters retrieved: {average_parameters}")
+        logging.info(f"Average parameters retrieved: {average_parameters}")
 
         classifier_is_valid = False
         validation_iteration = 0
         
         while not classifier_is_valid:
             validation_iteration += 1
-            print(f"\n{'='*70}")
-            print(f"VALIDATION ITERATION {validation_iteration}")
-            print(f"{'='*70}")
+            logging.info(f"\n{'='*70}")
+            logging.info(f"VALIDATION ITERATION {validation_iteration}")
+            logging.info(f"{'='*70}\n")
             
             satisfied_with_learning_curve = False
             training_iteration = 0
@@ -144,11 +179,9 @@ class DevelopmentSystemOrchestrator:
             # Step 2: Training loop with learning curve analysis
             while not satisfied_with_learning_curve:
                 training_iteration += 1
-                print(f"\n--- Training Iteration {training_iteration} ---")
+                logging.info(f"--- Training Iteration {training_iteration} ---")
 
                 num_iterations = self._getNumIterations()
-                
-                print(f"Setting max_iter: {num_iterations}")
                 
                 # Step 2.1: Set parameters for training
                 training_params = {
@@ -173,12 +206,12 @@ class DevelopmentSystemOrchestrator:
                 satisfied_with_learning_curve = self._getLearningCurveDecision()
                 
                 if not satisfied_with_learning_curve:
-                    print("Learning curve not satisfactory, training again...")
+                    logging.info("Learning curve not satisfactory, training again...")
             
             # Step 3: Start validation with grid search
-            print(f"\n{'='*70}")
-            print("VALIDATION PHASE - Grid Search")
-            print(f"{'='*70}")
+            logging.info(f"\n{'='*70}")
+            logging.info("VALIDATION PHASE - Grid Search")
+            logging.info(f"{'='*70}\n")
             
             # Create grid search parameters
             grid_params = GridSearchParameters({
@@ -195,18 +228,18 @@ class DevelopmentSystemOrchestrator:
             # Get best parameters from validation
             best_params = validation_report.get_best_params()
             best_score = validation_report.get_best_score()
-            print(f"\n✓ Best validation score: {best_score:.4f}")
-            print(f"✓ Best parameters: {best_params}")
+            logging.info(f"Best validation score: {best_score:.4f}")
+            logging.info(f"Best parameters: {best_params}")
 
             classifier_is_valid = self._getValidationReportDecision()
             
             if not classifier_is_valid:
-                print("Validation not satisfactory, restarting training...")
+                logging.info("Validation not satisfactory, restarting training...")
             
         # Step 4: Test classifier with best parameters
-        print(f"\n{'='*70}")
-        print("TESTING PHASE")
-        print(f"{'='*70}")
+        logging.info(f"\n{'='*70}")
+        logging.info("TESTING PHASE")
+        logging.info(f"{'='*70}\n")
         
         best_params = validation_report.get_best_params()
         testing_report = self.testing_orchestrator.testClassifier(best_params, learning_sets)
@@ -224,32 +257,32 @@ class DevelopmentSystemOrchestrator:
         test_report = self.testing_report_model.getReport()
         self.testing_report_view.showTestReport(test_report)
         
-        print(f"\n✓ Test Results:")
-        print(f"  Accuracy:  {testing_report.get_accuracy():.4f}")
-        print(f"  Precision: {testing_report.get_precision():.4f}")
-        print(f"  Recall:    {testing_report.get_recall():.4f}")
-        print(f"  F1 Score:  {testing_report.get_f1_score():.4f}")
+        logging.info(f"✓ Test Results:")
+        logging.info(f"  Accuracy:  {testing_report.get_accuracy():.4f}")
+        logging.info(f"  Precision: {testing_report.get_precision():.4f}")
+        logging.info(f"  Recall:    {testing_report.get_recall():.4f}")
+        logging.info(f"  F1 Score:  {testing_report.get_f1_score():.4f}")
         
         # ML engineer decides to accept or reject classifier
         test_passed = self._getTestDecision()
         
         # Step 5: Classifier decision
-        print(f"\n{'='*70}")
-        print("CLASSIFIER DECISION")
-        print(f"{'='*70}")
+        logging.info(f"\n{'='*70}")
+        logging.info("CLASSIFIER DECISION")
+        logging.info(f"{'='*70}\n")
         
         if test_passed:
-            print("✓ Test passed! Sending classifier to production...")
+            logging.info("✓ Test passed! Sending classifier to production...")
             # Step 5.1: Send classifier - get the actual trained classifier
             classifier = self.testing_orchestrator.getTestResults()
-            self.devsys_comm_controller.sendClassifier(classifier.get_classifier())
-            print("✓ Classifier successfully deployed to production!")
+            self.dev_sys_io.sendClassifier(classifier.get_classifier())
+            logging.info("✓ Classifier successfully deployed to production!")
         else:
-            print("✗ Test failed, classifier not deployed")
+            logging.info("✗ Test failed, classifier not deployed")
         
-        print(f"\n{'='*70}")
-        print("DEVELOPMENT SYSTEM COMPLETED")
-        print(f"{'='*70}\n")
+        logging.info(f"\n{'='*70}")
+        logging.info("DEVELOPMENT SYSTEM COMPLETED")
+        logging.info(f"{'='*70}\n")
 
 
 if __name__ == "__main__":

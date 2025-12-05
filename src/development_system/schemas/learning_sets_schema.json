@@ -1,0 +1,76 @@
+{
+  "$id": "https://example.com/learning_sets.schema.json",
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "LearningSets",
+  "type": "object",
+  "required": [
+    "training_set",
+    "validation_set",
+    "test_set"
+  ],
+  "properties": {
+    "training_set": {
+      "type": "object",
+      "required": ["features", "labels"],
+      "properties": {
+        "features": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          }
+        },
+        "labels": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          }
+        }
+      }
+    },
+    "validation_set": {
+      "type": "object",
+      "required": ["features", "labels"],
+      "properties": {
+        "features": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          }
+        },
+        "labels": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          }
+        }
+      }
+    },
+    "test_set": {
+      "type": "object",
+      "required": ["features", "labels"],
+      "properties": {
+        "features": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          }
+        },
+        "labels": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          }
+        }
+      }
+    }
+  }
+}

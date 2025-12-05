@@ -24,12 +24,9 @@ class LearningSets:
             Test dataset as dict with 'features' and 'labels'
         """
         # If no data provided, generate synthetic HVAC data
-        if training_set is None:
-            self._generate_synthetic_data()
-        else:
-            self._training_set = training_set
-            self._validation_set = validation_set
-            self._test_set = test_set
+        self._training_set = training_set
+        self._validation_set = validation_set
+        self._test_set = test_set
 
     def _generate_synthetic_data(self):
         """

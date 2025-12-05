@@ -73,8 +73,6 @@ class TestDevelopmentSystemOrchestrator(unittest.TestCase):
         print("  ✓ testing_report_model")
         self.assertIsNotNone(orchestrator.testing_report_view)
         print("  ✓ testing_report_view")
-        self.assertIsNotNone(orchestrator.devsys_comm_controller)
-        print("  ✓ devsys_comm_controller")
         
         print("✓ All orchestrator components initialized successfully")
         print("✓ PASSED: Orchestrator Initialization")
@@ -284,7 +282,7 @@ class TestDevelopmentSystemOrchestrator(unittest.TestCase):
         orchestrator = DevelopmentSystemOrchestrator()
         
         # Test getting learning sets
-        learning_sets = orchestrator.devsys_comm_controller.getLearningSets()
+        learning_sets = orchestrator.dev_sys_io.getLearningSets()
         self.assertIsNotNone(learning_sets)
         print("✓ Learning sets retrieved successfully")
         

@@ -15,7 +15,8 @@ import numpy as np
 from sklearn.neural_network import MLPClassifier
 from sklearn.preprocessing import StandardScaler
 import pickle
-
+import logging
+import utility.colored_logging
 
 class TrainingOrchestrator:
     """
@@ -64,6 +65,7 @@ class TrainingOrchestrator:
         
         # Generate synthetic training data if not provided
         if X_train is None or y_train is None:
+
             X_train, y_train = self._generate_synthetic_data(n_samples=1000)
         
         # Extract parameters with defaults
@@ -108,6 +110,8 @@ class TrainingOrchestrator:
         :param n_samples: Number of samples to generate
         :return: X_train, y_train
         """
+
+        logging.warning("Generating synthetic training data")
         np.random.seed(42)
         
         X = np.zeros((n_samples, 7))

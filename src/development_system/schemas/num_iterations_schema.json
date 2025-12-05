@@ -1,0 +1,16 @@
+{
+  "$id": "https://example.com/num_iterations.schema.json",
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "NumIterations",
+  "type": "object",
+  "required": [
+    "num_iterations"
+  ],
+  "properties": {
+    "num_iterations": {
+      "type": "integer",
+      "minimum": 50,
+      "maximum": 500
+    }
+  }
+}
