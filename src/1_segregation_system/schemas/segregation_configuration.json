@@ -1,0 +1,19 @@
+{
+  "sessionThreshold": 100,
+  "toleranceInterval": 0.05,
+  "sessionNumber": 500,
+
+  "classBalanceProportion": {
+    "0": 0.4,
+    "1": 0.3,
+    "2": 0.3
+  },
+  "balancingTolerance": 0.05,
+  "minNumSessionToCollect": 50,
+  "minNumSession": 300,
+
+  "serviceFlag": false,
+  "trainRatio": 0.6,
+  "valRatio": 0.2,
+  "testRatio": 0.2
+}

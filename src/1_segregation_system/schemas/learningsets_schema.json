@@ -1,0 +1,30 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Smart HVAC Learning Set",
+  "type": "object",
+  "properties": {
+    "uuid": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "sessions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "phase": {
+            "type": "string",
+            "enum": ["Training", "Validation", "Test"]
+          },
+          "session": {
+            "$ref": "prepared_session_schema.json"
+          }
+        },
+        "required": ["phase", "session"],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": ["uuid", "sessions"],
+  "additionalProperties": false
+}
