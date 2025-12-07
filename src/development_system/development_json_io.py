@@ -238,13 +238,9 @@ class DevelopmentJsonIO(Resource):
         """
         print("Sending restart configuration to Messaging System")
         endpoint = "http://" + self._msg_sys_ip + ':' + \
-                   str(self._msg_sys_port) + "/service/MessagingSystem"
+                   str(self._msg_sys_port) + "/MessagingSystem"
         restart_config = {"action": "restart"}
-        try:
-            requests.post(endpoint, json=restart_config, timeout=1)
-        except Exception as e:
-            print("Error sending restart configuration to Messaging System:", e)
-
+        result = requests.post(endpoint, json=restart_config, headers={"Content-Type": "application/json"}, timeout=None)
 
 
     def _set_global_configuration(self):
