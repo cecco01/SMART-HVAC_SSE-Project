@@ -14,6 +14,7 @@ import jsonschema
 import requests
 import sys
 import os
+import base64
 from flask import Flask, request
 from flask_restful import Resource, Api
 
@@ -21,20 +22,18 @@ from flask_restful import Resource, Api
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 
-from dataclasses import dataclass
-from typing import Optional
-
-@dataclass
 class PreparedSession:
-    UUID: str
-    meanGenPower: float
-    solarShare: float
-    dT_target: float
-    dT_out: float
-    n_target_temp_changes: int
-    timeOfDay: str
-    daySeason: str
-    label: Optional[str] = None
+    def __init__(self, UUID, meanGenPower, solarShare, dT_target, dT_out, 
+                 n_target_temp_changes, timeOfDay, daySeason, label=None):
+        self.UUID = UUID
+        self.meanGenPower = meanGenPower
+        self.solarShare = solarShare
+        self.dT_target = dT_target
+        self.dT_out = dT_out
+        self.n_target_temp_changes = n_target_temp_changes
+        self.timeOfDay = timeOfDay
+        self.daySeason = daySeason
+        self.label = label
 
 class Label:
     def __init__(self, uuid, power_level, expert):
@@ -153,7 +152,8 @@ class ProductionSystemIO:
             message = {
                 'uuid': label.get_uuid(),
                 'power_level': label.get_power_level(),
-                'expert': False
+                'expert': label.get_expert(),
+                'sender': 'classifier'
             }
             response = requests.post(endpoint, json=message, timeout=10)
             print(f"Label sent to Evaluation System: {response.status_code}")
@@ -172,7 +172,8 @@ class ProductionSystemIO:
             message = {
                 'uuid': label.get_uuid(),
                 'power_level': label.get_power_level(),
-                'expert': False
+                'expert': label.get_expert(),
+                'sender': 'classifier'
             }
             response = requests.post(endpoint, json=message, timeout=10)
             print(f"Label sent to Client: {response.status_code}")
@@ -260,31 +261,17 @@ class ProductionSystemIO:
             json_schema = json.load(schema)
         jsonschema.validate(json_content, json_schema)
 
-
-# Flask Resource class for handling REST API requests
-class ProductionSystemResource(Resource):
-    """
-    Flask-RESTful Resource class for handling incoming HTTP requests.
-    """
-
-    def post(self):
+    @app.route('/production/features', methods=['POST'])
+    def post_prepared_session():
         """
-        Post function to handle received messages.
+        Post function to handle prepared session messages.
 
-        This function handles messages received by the Flask server.
+        This function handles prepared sessions received by the Flask server.
         """
         try:
             io_instance = ProductionSystemIO.get_instance()
             
-            # Check if classifier binary data is received (check content type)
-            if request.content_type and 'application/octet-stream' in request.content_type:
-                # Receive classifier as binary data directly over the network
-                classifier_data = request.get_data()
-                io_instance._queue.put(('deploy', classifier_data))
-                print(f"Classifier model received over network ({len(classifier_data)} bytes)")
-                return {'answer': 'ok'}, 201
-
-            # Otherwise, expect JSON message
+            # Expect JSON message with prepared session
             message = request.get_json()
             
             if message.get('content') == "prepared_session":
@@ -298,6 +285,33 @@ class ProductionSystemResource(Resource):
             print(f"Error processing request: {e}")
             return {'answer': 'error_invalid_json'}, 403
 
+    @app.route('/production/classifier', methods=['POST'])
+    def post_classifier_deployment():
+        """
+        Post function to handle classifier deployment.
 
-# Add Flask resources to handle incoming requests
-api.add_resource(ProductionSystemResource, "/ProductionSystem")
+        Expects JSON with:
+        {
+            "classifier": "<base64-encoded classifier>",
+            "action": "deploy"
+        }
+        """
+        try:
+            io_instance = ProductionSystemIO.get_instance()
+            
+            message = request.get_json()
+            
+            if message.get('action') == 'deploy' and 'classifier' in message:
+                # Decode base64 classifier
+                classifier_base64 = message['classifier']
+                classifier_data = base64.b64decode(classifier_base64)
+                
+                io_instance._queue.put(('deploy', classifier_data))
+                print(f"Classifier received and queued for deployment ({len(classifier_data)} bytes)")
+                return {'answer': 'ok', 'status': 'classifier_received'}, 201
+
+            return {'answer': 'wrong_content', 'error': 'Expected action=deploy with classifier'}, 403
+
+        except Exception as e:
+            print(f"Error processing classifier deployment: {e}")
+            return {'answer': 'error', 'error': str(e)}, 500
