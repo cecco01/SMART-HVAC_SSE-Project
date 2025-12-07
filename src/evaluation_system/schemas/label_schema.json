@@ -5,20 +5,20 @@
   "type": "object",
   "required": [
     "uuid",
-    "anomalous",
-    "sender"
+    "power_level",
+    "expert"
   ],
   "properties": {
     "uuid": {
       "type": "string",
       "format": "uuid"
     },
-    "anomalous": {
-      "type": "number"
-    },
-    "sender": {
+    "power_level": {
       "type": "string",
-      "enum": ["expert", "classifier"]
+      "enum": ["Off", "LowPower", "HighPower"]
+    },
+    "expert": {
+      "type": "boolean"
     }
   }
 }

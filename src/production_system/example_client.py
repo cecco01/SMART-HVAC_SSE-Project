@@ -10,6 +10,17 @@ import json
 import uuid
 import time
 from datetime import datetime
+import os
+
+# ML helper imports (installed in venv)
+try:
+    import joblib
+    from sklearn.ensemble import RandomForestClassifier
+    import numpy as np
+except Exception:
+    joblib = None
+    RandomForestClassifier = None
+    np = None
 
 
 class ProductionSystemClient:
@@ -54,7 +65,8 @@ class ProductionSystemClient:
 
     def deploy_classifier(self, classifier_file_path):
         """
-        Deploy a classifier to the Production System.
+        Deploy a classifier to the Production System by sending it over the network.
+        The classifier is sent as binary data in the request body.
         
         Args:
             classifier_file_path (str): Path to the classifier file
@@ -63,13 +75,18 @@ class ProductionSystemClient:
             dict: Response from the Production System
         """
         try:
+            # Read the classifier file as binary data
             with open(classifier_file_path, 'rb') as f:
-                files = {'classifier': f}
-                response = requests.post(
-                    self.prod_sys_url,
-                    files=files,
-                    timeout=30
-                )
+                classifier_binary = f.read()
+            
+            # Send the classifier as binary data over the network
+            response = requests.post(
+                self.prod_sys_url,
+                data=classifier_binary,
+                headers={'Content-Type': 'application/octet-stream'},
+                timeout=30
+            )
+            print(f"Classifier sent over network ({len(classifier_binary)} bytes)")
             return {
                 'status_code': response.status_code,
                 'response': response.json()
@@ -85,6 +102,31 @@ class ProductionSystemClient:
                 'error': f'File not found: {classifier_file_path}'
             }
 
+    def create_dummy_classifier(self, classifier_file_path='model/classifier.sav'):
+        """
+        Create and save a small dummy classifier to `classifier_file_path`.
+        This is useful for testing when no real classifier is available.
+        """
+        # Ensure model directory exists
+        os.makedirs(os.path.dirname(classifier_file_path), exist_ok=True)
+
+        if joblib is None or RandomForestClassifier is None or np is None:
+            return {'status_code': None, 'error': 'ML packages not available in the environment.'}
+
+        # Create tiny synthetic dataset
+        X = np.array([
+            [1.0, 0.8, 0.0, -3.0, 0, 0, 1],
+            [2.5, 0.6, 2.0, -5.0, 2, 1, 1],
+            [5.0, 0.3, 5.0, -10.0, 5, 2, 3]
+        ])
+        y = np.array([0, 1, 2])
+
+        clf = RandomForestClassifier(n_estimators=10, random_state=42)
+        clf.fit(X, y)
+
+        joblib.dump(clf, classifier_file_path)
+        return {'status_code': 201, 'response': f'Created dummy classifier at {classifier_file_path}'}
+
 
 def create_sample_session(session_type="off"):
     """
@@ -99,8 +141,8 @@ def create_sample_session(session_type="off"):
     base_session = {
         "content": "prepared_session",
         "UUID": str(uuid.uuid4()),
-        "timeOfDay": datetime.now().strftime("%H:%M"),
-        "daySeason": "summer",
+        "timeOfDay": 11*60+30,  # 11:30 AM
+        "daySeason": 2,  # e.g., 0: winter, 1: spring, 2: summer, 3: fall
         "label": None
     }
 
@@ -179,6 +221,10 @@ def example_2_multiple_sessions():
         print(f"UUID: {session['UUID']}")
         print(f"Mean Power: {session['meanGenPower']}")
         print(f"Solar Share: {session['solarShare']}")
+        print(f"dT Target: {session['dT_target']}")
+        print(f"dT Out: {session['dT_out']}")
+        print(f"Number of Target Temp Changes: {session['n_target_temp_changes']}")
+        
         
         result = client.send_prepared_session(session)
         print(f"Response: {result['status_code']} - {result.get('response', result.get('error'))}")
@@ -257,6 +303,7 @@ def main():
     print("2. Send multiple prepared sessions")
     print("3. Continuous monitoring (10 sessions)")
     print("4. Deploy a classifier")
+    print("6. Create and deploy a dummy classifier (for testing)")
     print("5. Run all examples")
     print("0. Exit")
     
@@ -270,6 +317,14 @@ def main():
         example_3_continuous_monitoring()
     elif choice == "4":
         example_4_deploy_classifier()
+    elif choice == "6":
+        print("\nCreating dummy classifier locally...")
+        client = ProductionSystemClient()
+        res = client.create_dummy_classifier()
+        print(res)
+        if res.get('status_code') == 201:
+            print("Deploying dummy classifier to Production System...")
+            example_4_deploy_classifier()
     elif choice == "5":
         example_1_single_session()
         example_2_multiple_sessions()

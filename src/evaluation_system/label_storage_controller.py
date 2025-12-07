@@ -6,8 +6,8 @@ Classes:
     LabelsBufferController: class which is used to handle the storage of labels
 """
 from database.database_manager import DatabaseManager
-from label import Label
-from configuration_parameters import ConfigurationParameters
+from evaluation_system.label import Label
+from evaluation_system.configuration_parameters import ConfigurationParameters
 
 
 class LabelsBufferController:
@@ -50,7 +50,7 @@ class LabelsBufferController:
         expert = label.get_expert()
 
         table = "labels"
-        query = f"INSERT INTO {table} VALUES (\"{uuid}\", {power_level}, {expert});"
+        query = f"INSERT INTO {table} VALUES (\"{uuid}\", \"{power_level}\", {expert});"
         self.db.commit_query(query)
 
     def remove_label(self, labels):

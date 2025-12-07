@@ -20,43 +20,36 @@ from flask_restful import Resource, Api
 # Add parent directory to path
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-try:
-    from preparation_system.prepared_session import PreparedSession
-except ImportError:
-    # If the import fails, create a local PreparedSession class
-    from dataclasses import dataclass
-    from typing import Optional
-    
-    @dataclass
-    class PreparedSession:
-        UUID: str
-        meanGenPower: float
-        solarShare: float
-        dT_target: float
-        dT_out: float
-        n_target_temp_changes: int
-        timeOfDay: str
-        daySeason: str
-        label: Optional[str] = None
 
-try:
-    from evaluation_system.label import Label
-except ImportError:
-    # If the import fails, create a local Label class
-    class Label:
-        def __init__(self, uuid, anomalous, label_type):
-            self._uuid = uuid
-            self._anomalous = anomalous
-            self._label_type = label_type
-        
-        def get_uuid(self):
-            return self._uuid
-        
-        def get_anomalous(self):
-            return self._anomalous
-        
-        def get_label_type(self):
-            return self._label_type
+from dataclasses import dataclass
+from typing import Optional
+
+@dataclass
+class PreparedSession:
+    UUID: str
+    meanGenPower: float
+    solarShare: float
+    dT_target: float
+    dT_out: float
+    n_target_temp_changes: int
+    timeOfDay: str
+    daySeason: str
+    label: Optional[str] = None
+
+class Label:
+    def __init__(self, uuid, power_level, expert):
+        self._uuid = uuid
+        self._power_level = power_level
+        self._expert = expert
+    
+    def get_uuid(self):
+        return self._uuid
+    
+    def get_power_level(self):
+        return self._power_level
+    
+    def get_expert(self):
+        return self._expert
 
 # Variables to manage the Flask server
 app = Flask(__name__)
@@ -127,9 +120,8 @@ class ProductionSystemIO:
             dT_out=prepared_session_json['dT_out'],
             n_target_temp_changes=prepared_session_json['n_target_temp_changes'],
             timeOfDay=prepared_session_json['timeOfDay'],
-            daySeason=prepared_session_json['daySeason'],
-            label=prepared_session_json.get('label')
-        )
+            daySeason=prepared_session_json['daySeason']
+            )
 
     def receive(self):
         """
@@ -160,7 +152,7 @@ class ProductionSystemIO:
             endpoint = f"http://{self._ev_sys_ip}:{self._ev_sys_port}/EvaluationSystem"
             message = {
                 'uuid': label.get_uuid(),
-                'anomalous': label.get_anomalous(),
+                'power_level': label.get_power_level(),
                 'sender': 'classifier'
             }
             response = requests.post(endpoint, json=message, timeout=10)
@@ -179,8 +171,8 @@ class ProductionSystemIO:
             endpoint = f"http://{self._service_class_ip}:{self._service_class_port}/service/client"
             message = {
                 'uuid': label.get_uuid(),
-                'anomalous': label.get_anomalous(),
-                'sender': 'classifier'
+                'power_level': label.get_power_level(),
+                'expert': False
             }
             response = requests.post(endpoint, json=message, timeout=10)
             print(f"Label sent to Client: {response.status_code}")
@@ -284,10 +276,12 @@ class ProductionSystemResource(Resource):
         try:
             io_instance = ProductionSystemIO.get_instance()
             
-            # Check if classifier file is received
-            if 'classifier' in request.files:
-                classifier_data = request.files['classifier'].stream.read()
+            # Check if classifier binary data is received (check content type)
+            if request.content_type and 'application/octet-stream' in request.content_type:
+                # Receive classifier as binary data directly over the network
+                classifier_data = request.get_data()
                 io_instance._queue.put(('deploy', classifier_data))
+                print(f"Classifier model received over network ({len(classifier_data)} bytes)")
                 return {'answer': 'ok'}, 201
 
             # Otherwise, expect JSON message

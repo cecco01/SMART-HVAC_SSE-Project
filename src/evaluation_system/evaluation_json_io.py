@@ -12,7 +12,7 @@ import requests
 
 from flask_restful import Resource, Api
 from flask import Flask, request
-from label import Label
+from evaluation_system.label import Label
 
 app = Flask(__name__)
 api = Api(app)
@@ -55,7 +55,6 @@ class EvaluationJsonIO(Resource):
 
         return EvaluationJsonIO.instance
 
-
     def recv_label(self):
         """
         This method is used to get a label previously saved in the queue
@@ -64,28 +63,32 @@ class EvaluationJsonIO(Resource):
         """
         return self._label_queue.get(block=True)
 
-    # def send_timestamp(self, timestamp, phase): # For testing purposes
-    #     """
-    #     This method is used to send a timestamp to the service class
-    #     :param timestamp:
-    #         Actual timestamp
-    #     :param phase:
-    #         Type of message to be sent ("start", "end")
-    #     """
-    #     endpoint = ("http://" + self._service_class_ip + ":"
-    #     + str(self._service_class_port)
-    #     + "/service/log_timestamp")
-    #     message = {'system': 'Evaluation System', 'phase' : phase, 'timestamp': timestamp}
-    #     requests.post(endpoint, json=message)
+    def send_timestamp(self, timestamp, phase): # For testing purposes
+        """
+        This method is used to send a timestamp to the service class
+        :param timestamp:
+            Actual timestamp
+        :param phase:
+            Type of message to be sent ("start", "end")
+        """
+        endpoint = ("http://" + self._service_class_ip + ":"
+        + str(self._service_class_port)
+        + "/service/log_timestamp")
+        message = {'system': 'Evaluation System', 'phase' : phase, 'timestamp': timestamp}
+        requests.post(endpoint, json=message, timeout=None)
 
     def send_restart_configuration(self):
         """
         This method is used to send the restart configuration to the service class
         """
+        print("Sending restart configuration to Messaging System")
         endpoint = "http://" + self._msg_sys_ip + ':' + \
-                    str(self._msg_sys_port) + "/service/messaging_system"
-        restart_config = {"action" : "restart"}
-        requests.post(endpoint, json=restart_config)
+                   str(self._msg_sys_port) + "/service/messaging_system"
+        restart_config = {"action": "restart"}
+        try:
+            requests.post(endpoint, json=restart_config, timeout=None)
+        except Exception as e:
+            print("Error sending restart configuration to Messaging System:", e)
 
     # def recv_config_params(self):
     #     """
@@ -116,7 +119,8 @@ class EvaluationJsonIO(Resource):
         self._validate_json(json_content, self._classifier_decision_schema_path)
         return json_content['decision']
 
-    def _validate_json(self, json_content, json_schema_path):
+    @staticmethod
+    def _validate_json(json_content, json_schema_path):
         """
         Utility function to validate a json
         :param
@@ -141,7 +145,7 @@ class EvaluationJsonIO(Resource):
         self._msg_sys_ip = json_content["Messaging System"]["ip"]
         self._msg_sys_port = json_content["Messaging System"]["port"]
 
-    def _put_label_into_queue(self, label):
+    def put_label_into_queue(self, label):
         """
         This private method is used to insert a label into the queue
         :param
@@ -149,7 +153,8 @@ class EvaluationJsonIO(Resource):
         """
         self._label_queue.put(label)
 
-    def listener(self, ip_address, port):
+    @staticmethod
+    def listener(ip_address, port):
         """
         This method is called in the orchestrator to start the Flask server
         :param
@@ -170,7 +175,7 @@ class EvaluationJsonIO(Resource):
         self._validate_json(json_content, self._label_schema_path)
         label = Label(json_content['uuid'], json_content['power_level'], json_content['expert'])
         # add the label received in the queue
-        EvaluationJsonIO.get_instance()._put_label_into_queue(label)
+        EvaluationJsonIO.get_instance().put_label_into_queue(label)
         return 'OK', 201
 
 

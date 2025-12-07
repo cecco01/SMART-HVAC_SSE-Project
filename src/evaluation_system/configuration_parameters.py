@@ -35,10 +35,10 @@ class ConfigurationParameters:
         :return:
             json_data: data contained in the json file
         """
-        with open(json_path, 'r') as json_file:
+        with open(json_path, 'r', encoding='utf-8') as json_file:
             json_data = json.load(json_file)
 
-        with open(json_schema_path, 'r') as schema_file:
+        with open(json_schema_path, 'r', encoding='utf-8') as schema_file:
             schema_data = json.load(schema_file)
 
         jsonschema.validate(instance=json_data, schema=schema_data)

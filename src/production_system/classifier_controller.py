@@ -10,47 +10,42 @@ Classes:
 import joblib
 import sys
 import os
+import io
 
 # Add parent directory to path to import from other systems
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-try:
-    from preparation_system.prepared_session import PreparedSession
-except ImportError:
-    # If the import fails, create a local PreparedSession class
-    from dataclasses import dataclass
-    from typing import Optional
-    
-    @dataclass
-    class PreparedSession:
-        UUID: str
-        meanGenPower: float
-        solarShare: float
-        dT_target: float
-        dT_out: float
-        n_target_temp_changes: int
-        timeOfDay: str
-        daySeason: str
-        label: Optional[str] = None
 
-try:
-    from evaluation_system.label import Label
-except ImportError:
-    # If the import fails, create a local Label class
-    class Label:
-        def __init__(self, uuid, anomalous, label_type):
-            self._uuid = uuid
-            self._anomalous = anomalous
-            self._label_type = label_type
-        
-        def get_uuid(self):
-            return self._uuid
-        
-        def get_anomalous(self):
-            return self._anomalous
-        
-        def get_label_type(self):
-            return self._label_type
+# If the import fails, create a local PreparedSession class
+from dataclasses import dataclass
+from typing import Optional
+
+@dataclass
+class PreparedSession:
+    UUID: str
+    meanGenPower: float
+    solarShare: float
+    dT_target: float
+    dT_out: float
+    n_target_temp_changes: int
+    timeOfDay: str
+    daySeason: str
+    label: Optional[str] = None
+
+class Label:
+    def __init__(self, uuid, power_level, expert):
+        self._uuid = uuid
+        self._power_level = power_level
+        self._expert = expert
+    
+    def get_uuid(self):
+        return self._uuid
+    
+    def get_power_level(self):
+        return self._power_level
+    
+    def get_expert(self):
+        return self._expert
 
 
 class ClassifierController:
@@ -58,8 +53,11 @@ class ClassifierController:
     Controller class to manage the classifier.
 
     Attributes:
-    - _classifier: The classifier object used for classification.
+    - _classifier: The classifier object used for classification (loaded in memory).
     """
+
+    # Class-level attribute to store the deployed classifier in memory
+    _deployed_classifier = None
 
     def __init__(self):
         """Initialize the ClassifierController with no classifier loaded."""
@@ -75,7 +73,11 @@ class ClassifierController:
         Returns:
         - Label: A Label object containing the predicted label for the provided session.
         """
-        if self._classifier is None:
+        # Load classifier from memory (deployed via network) or fall back to file
+        if ClassifierController._deployed_classifier is not None:
+            self._classifier = ClassifierController._deployed_classifier
+        elif self._classifier is None:
+            # Fallback: load from file if no classifier was deployed via network
             self._classifier = joblib.load("model/classifier.sav")
 
         # Extract features from PreparedSession
@@ -85,18 +87,18 @@ class ClassifierController:
             prepared_session.dT_target,
             prepared_session.dT_out,
             prepared_session.n_target_temp_changes,
-            self._encode_time_of_day(prepared_session.timeOfDay),
-            self._encode_season(prepared_session.daySeason)
+            prepared_session.timeOfDay,
+            prepared_session.daySeason
         ]]
 
         # Predict label (0, 1, or 2 for Off, LowPower, HighPower)
         label_value = self._classifier.predict(features)
         
-        # Create Label object with classifier type (label_type=0 for classifier)
+        # Create Label object with classifier type (expert=0 for classifier)
         label = Label(
             uuid=prepared_session.UUID,
-            anomalous=int(label_value[0]),
-            label_type=0
+            power_level=int(label_value[0]),
+            expert=0
         )
         return label
 
@@ -143,12 +145,21 @@ class ClassifierController:
     @staticmethod
     def deploy(classifier_binary):
         """
-        Deploy the provided classifier.
-        This function saves the classifier to the file 'classifier.sav' in the 'model' directory.
+        Deploy the provided classifier directly in memory (received over network).
+        The classifier is loaded from binary data without saving to disk.
 
         Parameters:
-        - classifier_binary: The binary classifier data to be saved.
+        - classifier_binary: The binary classifier data received over the network.
         """
-        os.makedirs("model", exist_ok=True)
-        with open("model/classifier.sav", "wb") as f:
-            f.write(classifier_binary)
+        # Load classifier directly from binary data into memory
+        classifier_buffer = io.BytesIO(classifier_binary)
+        classifier = joblib.load(classifier_buffer)
+        
+        # Store the classifier in memory at class level
+        ClassifierController._deployed_classifier = classifier
+        print(f"Classifier loaded into memory from network ({len(classifier_binary)} bytes)")
+        
+        # Optional: Save to disk as backup (can be removed if not needed)
+        # os.makedirs("model", exist_ok=True)
+        # with open("model/classifier.sav", "wb") as f:
+        #     f.write(classifier_binary)
