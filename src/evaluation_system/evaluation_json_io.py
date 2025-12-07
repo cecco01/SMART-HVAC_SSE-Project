@@ -63,19 +63,19 @@ class EvaluationJsonIO(Resource):
         """
         return self._label_queue.get(block=True)
 
-    # def send_timestamp(self, timestamp, phase): # For testing purposes
-    #     """
-    #     This method is used to send a timestamp to the service class
-    #     :param timestamp:
-    #         Actual timestamp
-    #     :param phase:
-    #         Type of message to be sent ("start", "end")
-    #     """
-    #     endpoint = ("http://" + self._service_class_ip + ":"
-    #     + str(self._service_class_port)
-    #     + "/service/log_timestamp")
-    #     message = {'system': 'Evaluation System', 'phase' : phase, 'timestamp': timestamp}
-    #     requests.post(endpoint, json=message)
+    def send_timestamp(self, timestamp, phase): # For testing purposes
+        """
+        This method is used to send a timestamp to the service class
+        :param timestamp:
+            Actual timestamp
+        :param phase:
+            Type of message to be sent ("start", "end")
+        """
+        endpoint = ("http://" + self._service_class_ip + ":"
+        + str(self._service_class_port)
+        + "/service/log_timestamp")
+        message = {'system': 'Evaluation System', 'phase' : phase, 'timestamp': timestamp}
+        requests.post(endpoint, json=message, timeout=None)
 
     def send_restart_configuration(self):
         """
