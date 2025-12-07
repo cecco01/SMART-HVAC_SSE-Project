@@ -42,15 +42,19 @@ class ValidationOrchestrator:
         print(f"Retrieved average parameters: {average_params}")
         return average_params
 
-    def gridSearch(self, grid_search_params, num_iterations, learning_sets):
+    def gridSearch(self, grid_search_params, num_iterations, learning_sets, overfitting_tolerance):
         """
         Perform grid search over hyperparameters configurations
         :param grid_search_params:
             GridSearchParameters object with parameter combinations
+        :param num_iterations:
+            Number of training iterations
         :param learning_sets:
             LearningSets object with train/validation data
+        :param overfitting_tolerance:
+            Float threshold for acceptable overfitting
         :return:
-            ValidationReport object with top 5 models and their metrics
+            ValidationReport object with top 5 classifiers and overfitting tolerance
         """
         
         # Get all parameter combinations
@@ -69,11 +73,21 @@ class ValidationOrchestrator:
         for idx, params in enumerate(param_combinations):
             logging.info(f"Testing configuration {idx + 1}/{len(param_combinations)}: {params}")
             
-            params['max_iter'] = num_iterations
+            # Extract architecture from params
+            hidden_layer_sizes = params['hidden_layer_sizes']
+            num_layers = len(hidden_layer_sizes)
+            num_neurons = hidden_layer_sizes[0]  # All layers have same neurons
 
             # Train with these parameters
+            from development_system._training_parameters import TrainingParameters
+            training_params = TrainingParameters(
+                num_iterations=num_iterations,
+                num_layers=num_layers,
+                num_neurons=num_neurons
+            )
+            
             trainer = TrainingOrchestrator()
-            trainer.setParameters(params)
+            trainer.setParameters(training_params)
             trainer.setTrainData(X_train, y_train)
             train_error = trainer.trainClassifier()
             
@@ -126,8 +140,11 @@ class ValidationOrchestrator:
         logging.debug(f"Best validation error: {top_5_models[0]['val_error']:.4f}")
         logging.debug(f"Best parameters: {top_5_models[0]['params']}")
         
-        # Create validation report with top 5 models
-        validation_report = ValidationReport(top_5_models)
+        # Extract just the classifiers for the validation report
+        top_5_classifiers = [model['classifier'] for model in top_5_models]
+        
+        # Create validation report with top 5 classifiers and overfitting tolerance
+        validation_report = ValidationReport(top_5_classifiers, overfitting_tolerance)
         
         self._best_params = top_5_models[0]['params']
         return validation_report

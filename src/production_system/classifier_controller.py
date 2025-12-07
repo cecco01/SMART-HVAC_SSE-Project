@@ -91,8 +91,21 @@ class ClassifierController:
             prepared_session.daySeason
         ]]
 
-        # Predict label (0, 1, or 2 for Off, LowPower, HighPower)
-        label_value = self._classifier.predict(features)
+        # Handle both dict format (from development_system) and direct classifier
+        if isinstance(self._classifier, dict):
+            # Development system format: {'model': classifier, 'scaler': scaler, ...}
+            model = self._classifier['model']
+            scaler = self._classifier['scaler']
+            
+            # Scale features using the scaler from development system
+            import numpy as np
+            features_scaled = scaler.transform(np.array(features))
+            
+            # Predict label (0, 1, or 2 for Off, LowPower, HighPower)
+            label_value = model.predict(features_scaled)
+        else:
+            # Direct classifier (for backward compatibility or testing)
+            label_value = self._classifier.predict(features)
         
         # Create Label object with classifier type (expert=0 for classifier)
         label = Label(
@@ -153,13 +166,35 @@ class ClassifierController:
         """
         # Load classifier directly from binary data into memory
         classifier_buffer = io.BytesIO(classifier_binary)
-        classifier = joblib.load(classifier_buffer)
+        loaded_data = joblib.load(classifier_buffer)
+        
+        # The development_system sends a dictionary with the structure:
+        # {
+        #     'num_layers': int,
+        #     'num_neurons': int,
+        #     'model': <trained classifier>,
+        #     'scaler': <StandardScaler>
+        # }
+        # We need to extract the 'model' and 'scaler' from this dictionary
+        if isinstance(loaded_data, dict):
+            if 'model' in loaded_data and 'scaler' in loaded_data:
+                # Store the entire dict so we have access to both model and scaler
+                classifier = loaded_data
+                print(f"Classifier loaded into memory from network ({len(classifier_binary)} bytes)")
+                print(f"Model type: {type(loaded_data['model'])}")
+                print(f"Scaler type: {type(loaded_data['scaler'])}")
+            else:
+                raise ValueError("Received dict does not contain 'model' and 'scaler' keys")
+        else:
+            # If it's not a dict, assume it's the classifier directly
+            classifier = loaded_data
+            print(f"Classifier loaded into memory from network ({len(classifier_binary)} bytes)")
+            print(f"Classifier type: {type(classifier)}")
         
         # Store the classifier in memory at class level
         ClassifierController._deployed_classifier = classifier
-        print(f"Classifier loaded into memory from network ({len(classifier_binary)} bytes)")
         
-        # Optional: Save to disk as backup (can be removed if not needed)
-        # os.makedirs("model", exist_ok=True)
-        # with open("model/classifier.sav", "wb") as f:
-        #     f.write(classifier_binary)
+        # Optional: Save to disk as backup
+        os.makedirs("model", exist_ok=True)
+        with open("model/classifier.sav", "wb") as f:
+            f.write(classifier_binary)

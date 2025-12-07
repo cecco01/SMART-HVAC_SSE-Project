@@ -3,6 +3,22 @@ Example Client for Production System
 
 This script demonstrates how to interact with the Production System
 by sending prepared sessions and observing the classification results.
+
+CLASSIFIER FORMAT:
+------------------
+The development_system sends classifiers as a dictionary with the following structure:
+{
+    'model': <trained sklearn classifier>,
+    'scaler': <StandardScaler object>,
+    'num_layers': <int>,
+    'num_neurons': <int>
+}
+
+The classifier is serialized with joblib, encoded as base64, and sent in JSON format:
+{
+    'classifier': '<base64-encoded classifier dict>',
+    'action': 'deploy'
+}
 """
 
 import requests
@@ -11,6 +27,9 @@ import uuid
 import time
 from datetime import datetime
 import os
+import logging
+from io import BytesIO
+import base64
 
 # ML helper imports (installed in venv)
 try:
@@ -28,7 +47,7 @@ class ProductionSystemClient:
     Client class to interact with the Production System.
     """
 
-    def __init__(self, prod_sys_url="http://127.0.0.1:8005/ProductionSystem"):
+    def __init__(self, prod_sys_url="http://127.0.0.1:8005/production/features"):
         """
         Initialize the client with the Production System URL.
         
@@ -63,30 +82,46 @@ class ProductionSystemClient:
                 'error': str(e)
             }
 
-    def deploy_classifier(self, classifier_file_path):
+    def deploy_classifier(self, classifier_file_path=None, classifier_obj=None):
         """
         Deploy a classifier to the Production System by sending it over the network.
-        The classifier is sent as binary data in the request body.
+        The classifier is sent as base64-encoded data in JSON format (same as development_system).
         
         Args:
-            classifier_file_path (str): Path to the classifier file
+            classifier_file_path (str): Path to the classifier file (optional if classifier_obj provided)
+            classifier_obj: Classifier object to deploy (optional if classifier_file_path provided)
             
         Returns:
             dict: Response from the Production System
         """
         try:
-            # Read the classifier file as binary data
-            with open(classifier_file_path, 'rb') as f:
-                classifier_binary = f.read()
+            if classifier_obj is not None:
+                # Serialize the classifier object
+                buffer = BytesIO()
+                joblib.dump(classifier_obj, buffer)
+                model_bytes = buffer.getvalue()
+            elif classifier_file_path is not None:
+                # Read the classifier file as binary data
+                with open(classifier_file_path, 'rb') as f:
+                    model_bytes = f.read()
+            else:
+                return {
+                    'status_code': None,
+                    'error': 'Must provide either classifier_file_path or classifier_obj'
+                }
             
-            # Send the classifier as binary data over the network
-            response = requests.post(
-                self.prod_sys_url,
-                data=classifier_binary,
-                headers={'Content-Type': 'application/octet-stream'},
-                timeout=30
-            )
-            print(f"Classifier sent over network ({len(classifier_binary)} bytes)")
+            # Encode as Base64 (same as development_system)
+            model_base64 = base64.b64encode(model_bytes).decode("utf-8")
+            
+            # Send as JSON with base64-encoded classifier (same format as development_system)
+            endpoint = "http://127.0.0.1:8005/production/classifier"
+            message = {
+                'classifier': model_base64,
+                'action': 'deploy'
+            }
+            
+            response = requests.post(endpoint, json=message, timeout=30)
+            print(f"Classifier sent over network ({len(model_bytes)} bytes)")
             return {
                 'status_code': response.status_code,
                 'response': response.json()
@@ -106,12 +141,22 @@ class ProductionSystemClient:
         """
         Create and save a small dummy classifier to `classifier_file_path`.
         This is useful for testing when no real classifier is available.
+        Also deploys it to the Production System.
+        
+        The classifier is created in the same format as the development_system:
+        A dict with 'model', 'scaler', 'num_layers', and 'num_neurons' keys.
         """
         # Ensure model directory exists
         os.makedirs(os.path.dirname(classifier_file_path), exist_ok=True)
 
         if joblib is None or RandomForestClassifier is None or np is None:
             return {'status_code': None, 'error': 'ML packages not available in the environment.'}
+
+        # Import StandardScaler for consistency with development_system
+        try:
+            from sklearn.preprocessing import StandardScaler
+        except ImportError:
+            return {'status_code': None, 'error': 'sklearn.preprocessing not available'}
 
         # Create tiny synthetic dataset
         X = np.array([
@@ -121,11 +166,28 @@ class ProductionSystemClient:
         ])
         y = np.array([0, 1, 2])
 
-        clf = RandomForestClassifier(n_estimators=10, random_state=42)
-        clf.fit(X, y)
+        # Create and fit scaler
+        scaler = StandardScaler()
+        X_scaled = scaler.fit_transform(X)
 
-        joblib.dump(clf, classifier_file_path)
-        return {'status_code': 201, 'response': f'Created dummy classifier at {classifier_file_path}'}
+        # Create and train classifier
+        clf = RandomForestClassifier(n_estimators=10, random_state=42)
+        clf.fit(X_scaled, y)
+
+        # Create classifier dict in the same format as development_system
+        classifier_dict = {
+            'num_layers': 2,  # Dummy value for compatibility
+            'num_neurons': 10,  # Dummy value for compatibility
+            'model': clf,
+            'scaler': scaler
+        }
+
+        # Save locally for reference
+        joblib.dump(classifier_dict, classifier_file_path)
+        print(f"Dummy classifier saved to {classifier_file_path}")
+
+        # Deploy using the same method as development_system
+        return self.deploy_classifier(classifier_obj=classifier_dict)
 
 
 def create_sample_session(session_type="off"):
@@ -296,15 +358,19 @@ def main():
     print("="*60)
     print("\nThese examples demonstrate how to interact with the Production System.")
     print("\nMake sure the Production System is running before executing these examples!")
+    print("\nNote: The classifier deployment uses the same format as development_system:")
+    print("      - Classifier is serialized with joblib")
+    print("      - Encoded as base64")
+    print("      - Sent in JSON format with 'action': 'deploy'")
     
     # Menu
     print("\nAvailable Examples:")
     print("1. Send a single prepared session")
     print("2. Send multiple prepared sessions")
     print("3. Continuous monitoring (10 sessions)")
-    print("4. Deploy a classifier")
+    print("4. Deploy a classifier from file")
+    print("5. Run all examples (sessions only)")
     print("6. Create and deploy a dummy classifier (for testing)")
-    print("5. Run all examples")
     print("0. Exit")
     
     choice = input("\nEnter your choice (0-5): ")
@@ -318,13 +384,12 @@ def main():
     elif choice == "4":
         example_4_deploy_classifier()
     elif choice == "6":
-        print("\nCreating dummy classifier locally...")
+        print("\nCreating and deploying dummy classifier...")
         client = ProductionSystemClient()
         res = client.create_dummy_classifier()
-        print(res)
-        if res.get('status_code') == 201:
-            print("Deploying dummy classifier to Production System...")
-            example_4_deploy_classifier()
+        print("\nDeployment Result:")
+        print(f"Status Code: {res.get('status_code')}")
+        print(f"Response: {res.get('response', res.get('error'))}")
     elif choice == "5":
         example_1_single_session()
         example_2_multiple_sessions()

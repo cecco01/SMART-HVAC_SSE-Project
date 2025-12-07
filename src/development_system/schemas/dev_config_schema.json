@@ -14,6 +14,10 @@
       "type": "integer",
       "minimum": 1
     },
+    "OVERFITTING_TOLERANCE": {
+      "type": "number",
+      "minimum": 0
+    },
     "GRID_SEARCH_PARAMS": {
       "type": "object"
     }

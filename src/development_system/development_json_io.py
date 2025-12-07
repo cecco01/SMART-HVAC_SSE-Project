@@ -12,6 +12,7 @@ import json
 import joblib
 import jsonschema
 import requests
+import time
 
 import logging
 import utility.colored_logging
@@ -106,7 +107,7 @@ class DevelopmentJsonIO(Resource):
             json_content = json.load(num_iter_file)
         self._validate_json(json_content, self._num_iterations_schema_path)
         return json_content['num_iterations']
-
+    
     def getParameters(self):
         """
         This method is used to get the parameters for grid search
@@ -216,18 +217,30 @@ class DevelopmentJsonIO(Resource):
         except Exception as e:
             print(f"Error sending classifier: {e}")
     
+    def send_timestamp(self, phase): # For testing purposes
+        """
+        This method is used to send a timestamp to the service class
+        :param timestamp:
+            Actual timestamp
+        :param phase:
+            Type of message to be sent ("start", "end")
+        """
+        timestamp = time.time()
+        endpoint = ("http://" + self._service_class_ip + ":"
+        + str(self._service_class_port)
+        + "/service/log_timestamp")
+        message = {'system': 'Development System', 'phase' : phase, 'timestamp': str(timestamp)}
+        requests.post(endpoint, json=message, timeout=1)
+
     def send_restart_configuration(self):
         """
         This method is used to send the restart configuration to the service class
         """
         print("Sending restart configuration to Messaging System")
         endpoint = "http://" + self._msg_sys_ip + ':' + \
-                   str(self._msg_sys_port) + "/service/messaging_system"
+                   str(self._msg_sys_port) + "/MessagingSystem"
         restart_config = {"action": "restart"}
-        try:
-            requests.post(endpoint, json=restart_config, timeout=1)
-        except Exception as e:
-            print("Error sending restart configuration to Messaging System:", e)
+        result = requests.post(endpoint, json=restart_config, headers={"Content-Type": "application/json"}, timeout=None)
 
 
     def _set_global_configuration(self):
@@ -240,6 +253,8 @@ class DevelopmentJsonIO(Resource):
         self._validate_json(json_content, "../global_configuration_schema.json")
         self._production_sys_ip = json_content["Production System"]["ip"]
         self._production_sys_port = json_content["Production System"]["port"]
+        self._service_class_ip = json_content["Service Class"]["ip"]
+        self._service_class_port = json_content["Service Class"]["port"]
         self._msg_sys_ip = json_content["Messaging System"]["ip"]
         self._msg_sys_port = json_content["Messaging System"]["port"]
 
