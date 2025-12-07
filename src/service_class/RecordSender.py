@@ -22,10 +22,10 @@ class RecordSender:
         self.base_dir = basedir
 
         # Read the data from the CSV files
-        self.sensors = RecordSender.csv_reader(f"{basedir}/../data/sensors.csv")
-        self.relay = RecordSender.csv_reader(f"{basedir}/../data/relay.csv")
-        self.hvac = RecordSender.csv_reader(f"{basedir}/../data/hvac.csv")
-        self.labels = RecordSender.csv_reader(f"{basedir}/../data/labels.csv")
+        self.sensors = RecordSender.csv_reader(f"{basedir}/dataset//sensors.csv")
+        self.relay = RecordSender.csv_reader(f"{basedir}/dataset//relay.csv")
+        self.hvac = RecordSender.csv_reader(f"{basedir}/dataset//hvac.csv")
+        self.labels = RecordSender.csv_reader(f"{basedir}/dataset//labels.csv")
 
         min_len = min(len(self.sensors), len(self.relay), len(self.hvac), len(self.labels))
         # However, all the dataframes should have the same length
@@ -150,6 +150,7 @@ class RecordSender:
             try:
 
                 # Preparing the packet to send
+                print(record)
                 packet = {
                     "port": ServiceClassParameters.GLOBAL_PARAMETERS["Service Class"]["port"],
                     "message": json.dumps(record)
