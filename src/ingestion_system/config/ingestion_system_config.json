@@ -1,0 +1,6 @@
+{
+  "evaluation_phase": true,
+  "minimum_records": 4,
+  "missing_samples_threshold": 5,
+  "service_flag": false
+}

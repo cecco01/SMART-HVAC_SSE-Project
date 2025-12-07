@@ -1,0 +1,24 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "properties": {
+    "evaluation_phase": {
+      "type": "boolean"
+    },
+    "minimum_records": {
+      "type": "integer"
+    },
+    "missing_samples_threshold": {
+      "type": "integer"
+    },
+    "service_flag": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "evaluation_phase",
+    "minimum_records",
+    "missing_samples_threshold",
+    "service_flag"
+  ]
+}

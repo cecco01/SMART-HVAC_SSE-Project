@@ -1,0 +1,96 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "properties": {
+    "content": {
+      "type": "string",
+      "const": "raw_session"
+    },
+    "uuid": {
+      "type": "string"
+    },
+    "sensor_record": {
+      "type": "object",
+      "properties": {
+        "uuid": {
+          "type": "string"
+        },
+        "data": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "genPower": {
+                "type": ["number", "null"]
+              },
+              "roomTemp": {
+                "type": ["number", "null"]
+              },
+              "outTemp": {
+                "type": ["number", "null"]
+              }
+            }
+          }
+        }
+      },
+      "required": ["uuid", "data"]
+    },
+    "relay_record": {
+      "type": "object",
+      "properties": {
+        "uuid": {
+          "type": "string"
+        },
+        "data": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "power_solar": {
+                "type": ["number", "null"]
+              },
+              "power_home": {
+                "type": ["number", "null"]
+              }
+            }
+          }
+        }
+      },
+      "required": ["uuid", "data"]
+    },
+    "hvac_record": {
+      "type": "object",
+      "properties": {
+        "uuid": {
+          "type": "string"
+        },
+        "data": {
+          "type": "object",
+          "properties": {
+            "timestamp": {
+              "type": "string"
+            },
+            "targetTemp": {
+              "type": ["number", "null"]
+            }
+          }
+        }
+      },
+      "required": ["uuid", "data"]
+    },
+    "label": {
+      "type": "object",
+      "properties": {
+        "uuid": {
+          "type": "string"
+        },
+        "value": {
+          "type": "string",
+          "enum": ["Off", "LowPower", "HighPower"]
+        }
+      },
+      "required": ["uuid", "value"]
+    }
+  },
+  "required": ["content", "uuid", "sensor_record", "relay_record", "hvac_record", "label"]
+}

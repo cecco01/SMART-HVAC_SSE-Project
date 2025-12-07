@@ -1,0 +1,84 @@
+import json
+import queue
+
+import requests
+from flask import request, Flask
+import jsonschema
+from flask_restful import Resource, Api
+import time
+
+app = Flask(__name__)
+api = Api(app)
+
+
+class IngestionSystemJsonIO(Resource):
+    # Singleton instance for IngestionSystemJsonIO
+    instance = None
+
+    def __init__(self):
+        # Paths to JSON schemas and a queue for records
+        self.__record_schema_path = "./schemas/record_schema.json"
+        self.__raw_session_schema_path = "./schemas/raw_session_schema.json"
+        self.__record_queue = queue.Queue()
+
+    @staticmethod
+    def get_instance():
+        # Singleton pattern to ensure only one instance exists
+        if IngestionSystemJsonIO.instance is None:
+            IngestionSystemJsonIO.instance = IngestionSystemJsonIO()
+        return IngestionSystemJsonIO.instance
+
+    def send_raw_session(self, raw_session, ip, port) -> None:
+        # Send raw session data to Preparation System
+        endpoint = "http://" + ip + ":" + str(port) + "/PreparationSystem"
+        raw_session_json = raw_session.to_json()
+        #print(raw_session_json)
+        try:
+            requests.post(endpoint, json=raw_session_json, timeout=10)
+        except requests.RequestException as e:
+            print(f"Error sending raw session: {e}")
+
+    def post(self):
+        # Receive and process JSON data posted to /send endpoint
+        data = request.get_json()
+        
+        try:
+            # Handle both formats:
+            # 1. Direct format: {'uuid': '1', 'source': 'sensors', 'value': [...]}
+            # 2. Packet format: {'port': 5003, 'message': '{"uuid": "1", ...}'}
+            
+            if "message" in data:
+                # Packet format - extract the message
+                message = json.loads(data["message"])
+            else:
+                # Direct format - use data as is
+                message = data
+            
+            # Validate that the message has required fields
+            if "uuid" in message and "source" in message and "value" in message:
+                # Add the record to the queue
+                IngestionSystemJsonIO.get_instance().__record_queue.put(message)
+                return {'answer': 'ok'}, 200
+            else:
+                return {'answer': 'error_missing_fields'}, 400
+                
+        except (KeyError, json.JSONDecodeError) as e:
+            print(f"Error processing record: {e}")
+            return {'answer': 'error_invalid_json'}, 400
+
+    def validate_json(self, json_content, json_schema_path):
+        # Validate JSON content against the provided JSON schema
+        with open(json_schema_path, 'r') as schema:
+            json_schema = json.load(schema)
+        jsonschema.validate(json_content, json_schema)
+
+    def listener(self, ip, port):
+        # Start the Flask application to listen for incoming requests
+        # Register the endpoint (ensure it's registered before running)
+        api.add_resource(IngestionSystemJsonIO, '/send')
+        # Hardcoded to 0.0.0.0 to listen on all network interfaces
+        app.run(host='0.0.0.0', port=port, debug=False, threaded=True)
+
+    def recv_record(self):
+        # Retrieve a record from the queue (blocking if the queue is empty)
+        return IngestionSystemJsonIO.get_instance().__record_queue.get(block=True)

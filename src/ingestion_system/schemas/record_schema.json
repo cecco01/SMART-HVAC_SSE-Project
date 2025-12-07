@@ -1,0 +1,30 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "properties": {
+    "uuid": {
+      "type": ["string", "number"]
+    },
+    "source": {
+      "type": "string",
+      "enum": ["sensors", "relay", "hvac", "labels"]
+    },
+    "value": {
+      "oneOf": [
+        {
+          "type": "array",
+          "description": "For sensors and relay data"
+        },
+        {
+          "type": "object",
+          "description": "For hvac data"
+        },
+        {
+          "type": "string",
+          "description": "For labels"
+        }
+      ]
+    }
+  },
+  "required": ["uuid", "source", "value"]
+}
