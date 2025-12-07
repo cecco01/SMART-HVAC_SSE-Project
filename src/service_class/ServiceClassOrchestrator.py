@@ -29,7 +29,8 @@ class ServiceClassOrchestrator:
 
         self.csv_logger = CSVLogger(self.basedir, ServiceClassParameters.LOCAL_PARAMETERS["phase"])
 
-        self.serviceReceiver = ServiceReceiver(basedir=self.basedir, csv_logger=self.csv_logger)
+        self.serviceReceiver = ServiceReceiver(host=ServiceClassParameters.GLOBAL_PARAMETERS["Service Class"]["ip"],
+                                          port=ServiceClassParameters.GLOBAL_PARAMETERS["Service Class"]["port"], basedir=self.basedir, csv_logger=self.csv_logger)
 
         self.recordSender = RecordSender(basedir=self.basedir)
 
