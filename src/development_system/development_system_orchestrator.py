@@ -129,6 +129,11 @@ class DevelopmentSystemOrchestrator:
         parameters = self.dev_sys_io.getParameters()
         logging.debug(f"Parameters received from ML engineer: {parameters}")
 
+
+        # Get overfitting tolerance from parameters
+        overfitting_tolerance = parameters.get('overfitting_tolerance')
+
+
         grid = parameters.get('grid_search')
         TrainingOrchestrator.learning_rate = parameters.get('learning_rate')
 
@@ -141,6 +146,9 @@ class DevelopmentSystemOrchestrator:
         logging.info(f"Waiting for learning sets...")
         
         learning_sets = self.dev_sys_io.getLearningSets()
+
+        # After receiving learning sets, sendtimestamp
+        self.dev_sys_io.send_timestamp("start")
         
         logging.debug(f"Learning sets received")
         logging.debug(f"  Training samples: {learning_sets.get_train_features().shape[0]}")
@@ -174,9 +182,20 @@ class DevelopmentSystemOrchestrator:
                 num_iterations = self._getNumIterations()
                 
                 # Step 2.1: Set parameters for training
-                TrainingOrchestrator.iterations = num_iterations
+                from development_system._training_parameters import TrainingParameters
                 
-                self.training_orchestrator.setParameters(average_parameters)
+                # Extract num_layers and num_neurons from average_parameters
+                hidden_layer_sizes = average_parameters['hidden_layer_sizes']
+                num_layers = len(hidden_layer_sizes)
+                num_neurons = hidden_layer_sizes[0]
+                
+                training_params = TrainingParameters(
+                    num_iterations=num_iterations,
+                    num_layers=num_layers,
+                    num_neurons=num_neurons
+                )
+                
+                self.training_orchestrator.setParameters(training_params)
                 
                 # Step 2.2: Train classifier with learning sets
 
@@ -209,7 +228,7 @@ class DevelopmentSystemOrchestrator:
                 max_neurons=grid['max_neurons']
             )
             
-            validation_report = self.validation_orchestrator.gridSearch(grid_params, num_iterations, learning_sets)
+            validation_report = self.validation_orchestrator.gridSearch(grid_params, num_iterations, learning_sets, overfitting_tolerance)
             
             # Step 3.2: Show validation report
             self.validation_report_view.showValidationReport(validation_report)
@@ -218,9 +237,8 @@ class DevelopmentSystemOrchestrator:
             action, selected_model = self._getValidationReportDecision()
             
             if action == "accept":
-                # Get the selected model's data (1-indexed from user, 0-indexed in list)
-                selected_model_data = validation_report.get_model(selected_model - 1)
-                selected_classifier = selected_model_data['classifier']
+                # Get the selected classifier (1-indexed from user, 0-indexed in list)
+                selected_classifier = validation_report.best_classifiers[selected_model - 1]
                 
                 logging.info(f"Selected Model {selected_model}:")
                 logging.info(f"  Architecture: {selected_classifier.num_layers} layers x {selected_classifier.num_neurons} neurons")
@@ -270,6 +288,9 @@ class DevelopmentSystemOrchestrator:
         else:
             self.dev_sys_io.send_restart_configuration()
             logging.warning("✗ Test failed, classifier not deployed")
+
+        self.dev_sys_io.send_timestamp("end")
+        
         logging.info(f"\n{'='*70}")
         logging.info("DEVELOPMENT SYSTEM COMPLETED")
         logging.info(f"{'='*70}\n")

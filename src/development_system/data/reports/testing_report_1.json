@@ -1,8 +1,8 @@
 {
   "report_id": 1,
-  "accuracy": 0.88,
-  "precision": 0.8790374919198449,
-  "recall": 0.88,
-  "f1_score": 0.879308000071286,
+  "accuracy": 0.895,
+  "precision": 0.9010109110747409,
+  "recall": 0.895,
+  "f1_score": 0.8954892857142858,
   "confusion_matrix": null
 }

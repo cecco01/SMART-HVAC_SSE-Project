@@ -19,14 +19,16 @@ class LearningCurveModel:
         """
         pass
 
-    def generateLearningCurve(self,training_orchestrator):
+    def generateLearningCurve(self, training_orchestrator):
         """
         Generate a learning curve for the current classifier
         This tracks cross-entropy loss over different training iterations
         :return:
-            List of tuples (iteration, cross_entropy_loss)
+            LearningCurve object with training losses
         """
-
-
         losses = training_orchestrator._model.loss_curve_
-        return losses
+        
+        # Create LearningCurve object with just the losses
+        learning_curve = LearningCurve(losses=list(losses))
+        
+        return learning_curve

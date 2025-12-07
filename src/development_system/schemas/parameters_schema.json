@@ -3,7 +3,7 @@
   "$schema": "http://json-schema.org/draft-07/schema#",
   "title": "Parameters",
   "type": "object",
-  "required": ["grid_search", "learning_rate"],
+  "required": ["grid_search", "learning_rate", "overfitting_tolerance"],
   "properties": {
     "grid_search": {
       "type": "object",
@@ -45,6 +45,11 @@
         "type": "number",
         "minimum": 0,
         "exclusiveMinimum": true
+      },
+      "overfitting_tolerance": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 1
       }
     }
   }
