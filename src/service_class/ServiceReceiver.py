@@ -67,6 +67,15 @@ class ServiceReceiver:
         @self.app.route('/service/log_timestamp', methods=['POST'])
         def receive_timestamp():
 
+            """
+            json received is
+            {
+                "timestamp": "string",
+                "system": "string",
+                "phase": "string"
+            }
+            """
+
             json_timestamp = request.get_json()
 
             # Validate the timestamp
@@ -77,7 +86,7 @@ class ServiceReceiver:
 
                 # Write the timestamp to the log
                 with open(self.timestamp_log_path, "a") as log_file:
-                    log_file.write(f"{json_timestamp['timestamp']},{json_timestamp['system']},{json_timestamp['status']}\n")
+                    log_file.write(f"{json_timestamp['timestamp']},{json_timestamp['system']},{json_timestamp['phase']}\n")
 
                 return jsonify({"status": "received"}), 200
 

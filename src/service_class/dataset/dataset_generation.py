@@ -20,6 +20,10 @@ parameters: N_HVAC = 8
 - uuid: unique ideintifier (increasing integer from 1 to NUM_SESSIONS)
 - targetTemp: real from 18 to 28
 - timestamp: increasing timestamp to cover all the 2024 year with NUM_SESSIONS samples
+
+labels.csv:
+- uuid: unique ideintifier (increasing integer from 1 to NUM_SESSIONS)
+- label: Off, LowPower, HighPower
 """
 
 import csv
@@ -90,10 +94,25 @@ def generate_hvac_csv(filename):
             row = [uuid, target_temp, timestamp.strftime('%Y-%m-%d %H:%M:%S')]
             writer.writerow(row)
 
+
+def generate_labels_csv(filename):
+    with open(filename, mode='w', newline='', encoding='utf-8') as file:
+        writer = csv.writer(file)
+        header = ['uuid', 'label']
+        writer.writerow(header)
+
+        labels = ['Off', 'LowPower', 'HighPower']
+
+        for uuid in range(1, NUM_SESSIONS + 1):
+            label = random.choice(labels)
+            row = [uuid, label]
+            writer.writerow(row)
+
 def main():
     sensors_filename = 'sensors.csv'
     relay_filename = 'relay.csv'
     hvac_filename = 'hvac.csv'
+    labels_filename = 'labels.csv'
 
     generate_sensors_csv(sensors_filename)
 
@@ -104,6 +123,7 @@ def main():
 
     generate_relay_csv(relay_filename, sensors_data)
     generate_hvac_csv(hvac_filename)
+    generate_labels_csv(labels_filename)
 
 if __name__ == '__main__':
     main()
