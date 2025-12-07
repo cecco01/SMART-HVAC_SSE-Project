@@ -10,15 +10,48 @@ import itertools
 
 class GridSearchParameters:
     """
-    Model class to represent grid search parameters
+    Model class to represent grid search parameters using layer and neuron ranges
     """
-    def __init__(self, parameter_grid):
+    def __init__(self, min_layers, step_layers, max_layers, min_neurons, step_neurons, max_neurons):
         """
         Constructor of grid search parameters
-        :param parameter_grid:
-            Dictionary where keys are parameter names and values are lists of values to try
+        :param min_layers: Minimum number of hidden layers
+        :param step_layers: Step size for number of layers
+        :param max_layers: Maximum number of hidden layers
+        :param min_neurons: Minimum number of neurons per layer
+        :param step_neurons: Step size for number of neurons
+        :param max_neurons: Maximum number of neurons per layer
         """
-        self._parameter_grid = parameter_grid
+        self.min_layers = min_layers
+        self.step_layers = step_layers
+        self.max_layers = max_layers
+        self.min_neurons = min_neurons
+        self.step_neurons = step_neurons
+        self.max_neurons = max_neurons
+        
+        # Generate the parameter grid from the layer/neuron specifications
+        self._parameter_grid = self._generate_parameter_grid()
+
+    def _generate_parameter_grid(self):
+        """
+        Generate parameter grid from layer and neuron specifications
+        :return:
+            Dictionary with 'hidden_layer_sizes' key
+        """
+        hidden_layer_sizes = []
+        
+        # Generate all layer configurations
+        for num_layers in range(self.min_layers, self.max_layers + 1, self.step_layers):
+            # Generate all neuron configurations for this number of layers
+            neuron_options = range(self.min_neurons, self.max_neurons + 1, self.step_neurons)
+            
+            # Create all combinations of neurons for this layer count
+            for neuron_combination in itertools.product(neuron_options, repeat=num_layers):
+                hidden_layer_sizes.append(tuple(neuron_combination))
+        
+        return {
+            'hidden_layer_sizes': hidden_layer_sizes,
+        }
 
     def get_parameter_grid(self):
         """
@@ -55,5 +88,11 @@ class GridSearchParameters:
             Dictionary representation of grid search parameters
         """
         return {
+            'min_layers': self.min_layers,
+            'step_layers': self.step_layers,
+            'max_layers': self.max_layers,
+            'min_neurons': self.min_neurons,
+            'step_neurons': self.step_neurons,
+            'max_neurons': self.max_neurons,
             'parameter_grid': self._parameter_grid
         }

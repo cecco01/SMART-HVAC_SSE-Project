@@ -46,8 +46,11 @@ class DevelopmentJsonIO(Resource):
         self._num_iterations_schema_path = "schemas/num_iterations_schema.json"
         self._learning_curve_decision_path = "data/learning_curve_decision.json"
         self._validation_decision_path = "data/validation_decision.json"
+        self._validation_decision_schema_path = "schemas/validation_decision_schema.json"
         self._test_decision_path = "data/test_decision.json"
         self._decision_schema_path = "schemas/decision_schema.json"
+        self._parameters_path = "data/parameters.json"
+        self._parameters_schema_path = "schemas/parameters_schema.json"
 
     @staticmethod
     def get_instance():
@@ -98,6 +101,18 @@ class DevelopmentJsonIO(Resource):
         self._validate_json(json_content, self._num_iterations_schema_path)
         return json_content['num_iterations']
 
+    def getParameters(self):
+        """
+        This method is used to get the parameters for grid search
+        from JSON file
+        :return:
+            dict: parameters including grid_search configuration
+        """
+        with open(self._parameters_path, 'r', encoding='utf_8') as params_file:
+            json_content = json.load(params_file)
+        self._validate_json(json_content, self._parameters_schema_path)
+        return json_content
+
     def decision_learning_curve(self):
         """
         This method is used to obtain the decision of the ML engineer about
@@ -113,14 +128,21 @@ class DevelopmentJsonIO(Resource):
     def decision_validation(self):
         """
         This method is used to obtain the decision of the ML engineer about
-        satisfaction with the validation results from JSON file
+        validation results from JSON file.
+        The decision can be to accept one of the top 5 models or reject all.
         :return:
-            bool: True if validation is satisfactory, False otherwise
+            Tuple (action, selected_model) where:
+            - action: 'accept' or 'reject'
+            - selected_model: 1-5 if action is 'accept', None if 'reject'
         """
         with open(self._validation_decision_path, 'r', encoding='utf_8') as decision_file:
             json_content = json.load(decision_file)
-        self._validate_json(json_content, self._decision_schema_path)
-        return json_content['decision'] == 'yes'
+        self._validate_json(json_content, self._validation_decision_schema_path)
+        
+        action = json_content['action']
+        selected_model = json_content.get('selected_model', None)
+        
+        return action, selected_model
 
     def decision_test(self):
         """
@@ -176,6 +198,20 @@ class DevelopmentJsonIO(Resource):
             print(f"Classifier sent to production system: {response.status_code}")
         except Exception as e:
             print(f"Error sending classifier: {e}")
+    
+    def send_restart_configuration(self):
+        """
+        This method is used to send the restart configuration to the service class
+        """
+        print("Sending restart configuration to Messaging System")
+        endpoint = "http://" + self._msg_sys_ip + ':' + \
+                   str(self._msg_sys_port) + "/service/messaging_system"
+        restart_config = {"action": "restart"}
+        try:
+            requests.post(endpoint, json=restart_config, timeout=1)
+        except Exception as e:
+            print("Error sending restart configuration to Messaging System:", e)
+
 
     def _set_global_configuration(self):
         """

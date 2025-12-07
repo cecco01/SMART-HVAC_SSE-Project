@@ -32,7 +32,7 @@ def _setup_logging():
     handler.setFormatter(ColorFormatter("%(message)s"))
     # handler.setFormatter(ColorFormatter("[%(levelname)s] %(message)s"))
 
-    logging.basicConfig(level=logging.DEBUG, handlers=[handler])
+    logging.basicConfig(level=logging.INFO, handlers=[handler])
 
 
 # Automatically configure logging on import

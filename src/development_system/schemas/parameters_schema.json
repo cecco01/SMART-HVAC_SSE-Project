@@ -1,0 +1,51 @@
+{
+  "$id": "https://example.com/parameters.schema.json",
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Parameters",
+  "type": "object",
+  "required": ["grid_search", "learning_rate"],
+  "properties": {
+    "grid_search": {
+      "type": "object",
+      "required": [
+        "min_layers",
+        "step_layers",
+        "max_layers",
+        "min_neurons",
+        "step_neurons",
+        "max_neurons"
+      ],
+      "properties": {
+        "min_layers": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "step_layers": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "max_layers": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "min_neurons": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "step_neurons": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "max_neurons": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "learning_rate": {
+        "type": "number",
+        "minimum": 0,
+        "exclusiveMinimum": true
+      }
+    }
+  }
+}

@@ -34,10 +34,6 @@ def send_learning_sets_to_server():
     # Wait for server to start
     time.sleep(3)
     
-    print("\n" + "="*70)
-    print("SENDING LEARNING SETS TO DEVELOPMENT SYSTEM")
-    print("="*70 + "\n")
-    
     # Create LearningSets object which generates synthetic data
     learning_sets_obj = LearningSets()
     learning_sets_obj._generate_synthetic_data()

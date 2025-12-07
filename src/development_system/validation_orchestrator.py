@@ -11,6 +11,9 @@ from development_system._grid_search_parameters import GridSearchParameters
 from development_system._validation_report import ValidationReport
 from development_system.training_orchestrator import TrainingOrchestrator
 
+import logging
+import utility.colored_logging
+
 
 class ValidationOrchestrator:
     """
@@ -39,7 +42,7 @@ class ValidationOrchestrator:
         print(f"Retrieved average parameters: {average_params}")
         return average_params
 
-    def gridSearch(self, grid_search_params, learning_sets):
+    def gridSearch(self, grid_search_params, num_iterations, learning_sets):
         """
         Perform grid search over hyperparameters configurations
         :param grid_search_params:
@@ -47,13 +50,12 @@ class ValidationOrchestrator:
         :param learning_sets:
             LearningSets object with train/validation data
         :return:
-            ValidationReport object with results from grid search
+            ValidationReport object with top 5 models and their metrics
         """
-        print("\n=== Starting Grid Search Validation ===")
         
         # Get all parameter combinations
         param_combinations = grid_search_params.get_parameter_combinations()
-        print(f"Testing {len(param_combinations)} parameter combinations")
+        logging.info(f"Testing {len(param_combinations)} parameter combinations")
         
         # Prepare data
         X_train = learning_sets.get_train_features()
@@ -61,44 +63,56 @@ class ValidationOrchestrator:
         X_val = learning_sets.get_validation_features()
         y_val = learning_sets.get_validation_labels()
         
-        best_score = -1
-        best_params = None
-        all_scores = []
+        all_results = []
         
         # Test each parameter combination
         for idx, params in enumerate(param_combinations):
-            print(f"\nTesting configuration {idx + 1}/{len(param_combinations)}: {params}")
+            logging.info(f"Testing configuration {idx + 1}/{len(param_combinations)}: {params}")
             
+            params['max_iter'] = num_iterations
+
             # Train with these parameters
             trainer = TrainingOrchestrator()
             trainer.setParameters(params)
-            trainer.trainClassifier(X_train, y_train)
+            trainer.setTrainData(X_train, y_train)
+            train_error = trainer.trainClassifier()
             
             # Validate on validation set
+            from sklearn.metrics import log_loss
+            y_val_pred_proba = trainer._model.predict_proba(trainer._scaler.transform(X_val))
+            val_error = log_loss(y_val, y_val_pred_proba)
+            
+            # Calculate accuracy for logging
             predictions = trainer.predict(X_val)
-            score = np.mean(predictions == y_val)
-            all_scores.append(score)
+            accuracy = np.mean(predictions == y_val)
             
-            print(f"Validation accuracy: {score:.4f}")
+            logging.debug(f"Training error (cross-entropy): {train_error:.4f}")
+            logging.debug(f"Validation error (cross-entropy): {val_error:.4f}")
+            logging.debug(f"Validation accuracy: {accuracy:.4f}")
             
-            # Track best parameters
-            if score > best_score:
-                best_score = score
-                best_params = params
-                
-        print(f"\n=== Grid Search Complete ===")
-        print(f"Best validation score: {best_score:.4f}")
-        print(f"Best parameters: {best_params}")
+            all_results.append({
+                'params': params,
+                'train_error': train_error,
+                'val_error': val_error,
+                'error_diff': abs(val_error - train_error),
+                'accuracy': accuracy,
+                'classifier': trainer.getClassifier()  # Store the trained classifier
+            })
         
-        # Create validation report
-        validation_report = ValidationReport(
-            best_params=best_params,
-            best_score=best_score,
-            all_scores=all_scores,
-            param_combinations=param_combinations
-        )
+        # Sort by validation error (ascending - lower is better)
+        all_results.sort(key=lambda x: x['val_error'])
         
-        self._best_params = best_params
+        # Get top 5 models
+        top_5_models = all_results[:5]
+        
+        logging.debug(f"\n=== Grid Search Complete ===")
+        logging.debug(f"Best validation error: {top_5_models[0]['val_error']:.4f}")
+        logging.debug(f"Best parameters: {top_5_models[0]['params']}")
+        
+        # Create validation report with top 5 models
+        validation_report = ValidationReport(top_5_models)
+        
+        self._best_params = top_5_models[0]['params']
         return validation_report
 
 

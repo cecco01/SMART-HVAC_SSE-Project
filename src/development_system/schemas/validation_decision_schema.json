@@ -1,0 +1,30 @@
+{
+  "$id": "https://example.com/validation_decision.schema.json",
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Validation Decision",
+  "type": "object",
+  "required": [
+    "action"
+  ],
+  "properties": {
+    "action": {
+      "type": "string",
+      "enum": ["accept", "reject"]
+    },
+    "selected_model": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 5
+    }
+  },
+  "if": {
+    "properties": {
+      "action": {
+        "const": "accept"
+      }
+    }
+  },
+  "then": {
+    "required": ["action", "selected_model"]
+  }
+}

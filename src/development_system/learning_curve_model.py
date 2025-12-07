@@ -19,24 +19,14 @@ class LearningCurveModel:
         """
         pass
 
-    def generateLearningCurve(self):
+    def generateLearningCurve(self,training_orchestrator):
         """
         Generate a learning curve for the current classifier
-        This is a simulation that generates random scores
+        This tracks cross-entropy loss over different training iterations
         :return:
-            LearningCurve object
+            List of tuples (iteration, cross_entropy_loss)
         """
-        # Simulated learning curve generation
-        train_sizes = [10, 20, 30, 40, 50, 60, 70, 80, 90, 100]
-        
-        # Simulating increasing training scores (with some noise)
-        train_scores = [0.5 + (i / 100) * 0.4 + random.uniform(-0.05, 0.05) 
-                       for i in train_sizes]
-        
-        # Simulating validation scores (slightly lower than training)
-        val_scores = [score - random.uniform(0.05, 0.15) for score in train_scores]
-        
-        learning_curve = LearningCurve(train_scores, val_scores, train_sizes)
-        print("Learning curve generated")
-        
-        return learning_curve
+
+
+        losses = training_orchestrator._model.loss_curve_
+        return losses

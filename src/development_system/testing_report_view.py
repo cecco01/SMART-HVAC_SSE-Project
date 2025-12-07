@@ -49,4 +49,3 @@ class TestingReportView:
         with open(filepath, 'w', encoding='utf_8') as report_file:
             json.dump(testing_report_json, report_file, indent=2)
         
-        print(f"Testing report saved to {filepath}")
