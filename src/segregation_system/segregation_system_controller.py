@@ -58,4 +58,21 @@ class SegregationSystemController:
             return
 
         # 4) COVERAGE
-        coverage_report = self.manager.compute
+        coverage_report = self.manager.compute_coverage_report()
+        self.io.send_coverage_report(coverage_report)
+        self.coverage_view.generate_coverage_report(coverage_report)
+ 
+        if not self.config.service_flag:
+            cov_decision = self.io.receive_user_decision(kind="coverage")
+        else:
+            cov_decision = self.manager.auto_decision_coverage(coverage_report)
+ 
+        if not cov_decision.get("covered", False):
+            self.io.send_configuration(self.config.to_dict())
+            return
+ 
+        # 5) LEARNING SET GENERATION
+        all_sessions = self.storage.load_all_sessions()
+        learningset = self.splitter.generate_learning_sets(all_sessions, self.config)
+        self.io.send_learning_sets(learningset)
+        
