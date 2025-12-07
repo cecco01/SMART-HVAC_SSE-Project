@@ -1,145 +1,74 @@
 {
   "report_id": 1,
-  "results": [
+  "top_5_models": [
     {
-      "configuration_id": 1,
-      "configuration": {
-        "hidden_layer_sizes": [
-          50
-        ],
-        "max_iter": 150,
-        "learning_rate_init": 0.001
-      },
-      "score": 0.715
-    },
-    {
-      "configuration_id": 2,
-      "configuration": {
-        "hidden_layer_sizes": [
-          50
-        ],
-        "max_iter": 150,
-        "learning_rate_init": 0.01
-      },
-      "score": 0.86
-    },
-    {
-      "configuration_id": 3,
-      "configuration": {
-        "hidden_layer_sizes": [
-          50
-        ],
-        "max_iter": 200,
-        "learning_rate_init": 0.001
-      },
-      "score": 0.715
-    },
-    {
-      "configuration_id": 4,
-      "configuration": {
-        "hidden_layer_sizes": [
-          50
-        ],
-        "max_iter": 200,
-        "learning_rate_init": 0.01
-      },
-      "score": 0.86
-    },
-    {
-      "configuration_id": 5,
-      "configuration": {
+      "rank": 1,
+      "hyperparameters": {
         "hidden_layer_sizes": [
           100,
           50
         ],
-        "max_iter": 150,
-        "learning_rate_init": 0.001
+        "max_iter": 100
       },
-      "score": 0.855
+      "training_error": 0.310898,
+      "validation_error": 0.378132,
+      "error_difference": 0.067234,
+      "validation_accuracy": 0.895
     },
     {
-      "configuration_id": 6,
-      "configuration": {
+      "rank": 2,
+      "hyperparameters": {
         "hidden_layer_sizes": [
-          100,
-          50
+          50,
+          100
         ],
-        "max_iter": 150,
-        "learning_rate_init": 0.01
+        "max_iter": 100
       },
-      "score": 0.865
+      "training_error": 0.29908,
+      "validation_error": 0.389781,
+      "error_difference": 0.090701,
+      "validation_accuracy": 0.87
     },
     {
-      "configuration_id": 7,
-      "configuration": {
-        "hidden_layer_sizes": [
-          100,
-          50
-        ],
-        "max_iter": 200,
-        "learning_rate_init": 0.001
-      },
-      "score": 0.855
-    },
-    {
-      "configuration_id": 8,
-      "configuration": {
-        "hidden_layer_sizes": [
-          100,
-          50
-        ],
-        "max_iter": 200,
-        "learning_rate_init": 0.01
-      },
-      "score": 0.865
-    },
-    {
-      "configuration_id": 9,
-      "configuration": {
+      "rank": 3,
+      "hyperparameters": {
         "hidden_layer_sizes": [
           100,
           100
         ],
-        "max_iter": 150,
-        "learning_rate_init": 0.001
+        "max_iter": 100
       },
-      "score": 0.865
+      "training_error": 0.257956,
+      "validation_error": 0.396373,
+      "error_difference": 0.138418,
+      "validation_accuracy": 0.88
     },
     {
-      "configuration_id": 10,
-      "configuration": {
+      "rank": 4,
+      "hyperparameters": {
         "hidden_layer_sizes": [
-          100,
-          100
+          50,
+          50
         ],
-        "max_iter": 150,
-        "learning_rate_init": 0.01
+        "max_iter": 100
       },
-      "score": 0.88
+      "training_error": 0.353808,
+      "validation_error": 0.408925,
+      "error_difference": 0.055118,
+      "validation_accuracy": 0.85
     },
     {
-      "configuration_id": 11,
-      "configuration": {
+      "rank": 5,
+      "hyperparameters": {
         "hidden_layer_sizes": [
-          100,
           100
         ],
-        "max_iter": 200,
-        "learning_rate_init": 0.001
+        "max_iter": 100
       },
-      "score": 0.865
-    },
-    {
-      "configuration_id": 12,
-      "configuration": {
-        "hidden_layer_sizes": [
-          100,
-          100
-        ],
-        "max_iter": 200,
-        "learning_rate_init": 0.01
-      },
-      "score": 0.88
+      "training_error": 0.476589,
+      "validation_error": 0.437552,
+      "error_difference": 0.039037,
+      "validation_accuracy": 0.88
     }
   ]
 }
