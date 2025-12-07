@@ -10,6 +10,8 @@ from sklearn.metrics import accuracy_score, precision_score, recall_score, f1_sc
 from development_system._testing_report import TestingReport
 from development_system.training_orchestrator import TrainingOrchestrator
 
+import logging
+import utility.colored_logging
 
 class TestingOrchestrator:
     """
@@ -22,40 +24,28 @@ class TestingOrchestrator:
         self._classifier = None
         self._test_results = None
 
-    def testClassifier(self, classifier_params, learning_sets):
+    def testClassifier(self, trained_classifier, learning_sets):
         """
-        Test the classifier and generate metrics
-        :param classifier_params:
-            Parameters of the best classifier from validation
+        Test the pre-trained classifier and generate metrics
+        :param trained_classifier:
+            Trained classifier dictionary from validation (contains model and scaler)
         :param learning_sets:
             LearningSets object with test data
         :return:
             TestingReport with metrics
         """
-        print("\n=== Testing Classifier ===")
-        
+
         # Get test data
         X_test = learning_sets.get_test_features()
         y_test = learning_sets.get_test_labels()
         
-        # Train classifier with best parameters on full training+validation set
-        trainer = TrainingOrchestrator()
-        trainer.setParameters(classifier_params)
+        # Use the pre-trained classifier directly
+        model = trained_classifier['model']
+        scaler = trained_classifier['scaler']
         
-        # Combine training and validation data
-        X_train_full = np.vstack([
-            learning_sets.get_train_features(),
-            learning_sets.get_validation_features()
-        ])
-        y_train_full = np.hstack([
-            learning_sets.get_train_labels(),
-            learning_sets.get_validation_labels()
-        ])
-        
-        trainer.trainClassifier(X_train_full, y_train_full)
-        
-        # Make predictions on test set
-        y_pred = trainer.predict(X_test)
+        # Scale test data and make predictions
+        X_test_scaled = scaler.transform(X_test)
+        y_pred = model.predict(X_test_scaled)
         
         # Calculate metrics
         accuracy = accuracy_score(y_test, y_pred)
@@ -63,11 +53,11 @@ class TestingOrchestrator:
         recall = recall_score(y_test, y_pred, average='weighted', zero_division=0)
         f1 = f1_score(y_test, y_pred, average='weighted', zero_division=0)
         
-        print(f"\nTest Results:")
-        print(f"  Accuracy:  {accuracy:.4f}")
-        print(f"  Precision: {precision:.4f}")
-        print(f"  Recall:    {recall:.4f}")
-        print(f"  F1 Score:  {f1:.4f}")
+        logging.debug(f"\nTest Results:")
+        logging.debug(f"  Accuracy:  {accuracy:.4f}")
+        logging.debug(f"  Precision: {precision:.4f}")
+        logging.debug(f"  Recall:    {recall:.4f}")
+        logging.debug(f"  F1 Score:  {f1:.4f}")
         
         # Create testing report
         testing_report = TestingReport(
@@ -75,10 +65,10 @@ class TestingOrchestrator:
             precision=precision,
             recall=recall,
             f1_score=f1,
-            classifier=trainer.getClassifier()
+            classifier=trained_classifier
         )
         
-        self._classifier = trainer.getClassifier()
+        self._classifier = trained_classifier
         self._test_results = testing_report
         return testing_report
 

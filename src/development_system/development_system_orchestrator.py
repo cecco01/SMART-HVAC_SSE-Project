@@ -11,6 +11,7 @@ import random
 import logging
 import utility.colored_logging
 from threading import Thread
+from time import sleep
 
 from development_system._configuration_parameters import ConfigurationParameters
 from development_system.development_json_io import DevelopmentJsonIO
@@ -22,29 +23,6 @@ from development_system.learning_curve_view import LearningCurveView
 from development_system.validation_report_view import ValidationReportView
 from development_system.testing_report_model import TestingReportModel
 from development_system.testing_report_view import TestingReportView
-
-# ANSI color codes
-COLORS = {
-    'DEBUG': '\033[36m',     # Cyan
-    'INFO': '\033[32m',      # Green
-    'WARNING': '\033[33m',   # Yellow
-    'ERROR': '\033[31m',     # Red
-    'CRITICAL': '\033[35m',  # Magenta
-}
-RESET = '\033[0m'
-
-
-class ColorFormatter(logging.Formatter):
-    def format(self, record):
-        color = COLORS.get(record.levelname, RESET)
-        message = super().format(record)
-        return f"{color}{message}{RESET}"
-
-
-handler = logging.StreamHandler()
-handler.setFormatter(ColorFormatter("[%(levelname)s] %(message)s"))
-
-logging.basicConfig(level=logging.DEBUG, handlers=[handler])
 
 class DevelopmentSystemOrchestrator:
     """
@@ -73,31 +51,9 @@ class DevelopmentSystemOrchestrator:
         
         self._service_flag = ConfigurationParameters.SERVICE_FLAG
 
-    def _loadStopAndGo(self):
-        """
-        This method loads the stop&go configuration from file
-        :return:
-            Dictionary with stop&go parameters
-        """
-        stop_and_go = "Start"
-        if not self._service_flag:
-            with open("data/stop&go.json", 'r', encoding='utf_8') as stop_and_go_file:
-                stop_and_go = json.load(stop_and_go_file)
-        return stop_and_go
-
-    def _storeStopAndGo(self, stop_and_go):
-        """
-        This method stores the stop&go configuration to file
-        :param stop_and_go:
-            Dictionary with stop&go parameters
-        :return:
-        """
-        with open("data/stop&go.json", 'w', encoding='utf_8') as stop_and_go_file:
-            json.dump(stop_and_go, stop_and_go_file, indent=2)
-
     def _getNumIterations(self):
         if not self._service_flag:
-            input("Enter number of iterations for training")
+            input("Enter number of iterations for training...")
             num_iterations = self.dev_sys_io.get_num_iterations()
         else:    
             num_iterations = random.randint(50, 150)
@@ -106,7 +62,7 @@ class DevelopmentSystemOrchestrator:
     
     def _getLearningCurveDecision(self):
         if not self._service_flag:
-            input("Satisfied with learning curve?")
+            input("Satisfied with learning curve?...")
             satisfied_with_learning_curve = self.dev_sys_io.decision_learning_curve()
         else:
             satisfied_with_learning_curve = random.choice([True, False])
@@ -115,12 +71,20 @@ class DevelopmentSystemOrchestrator:
 
     def _getValidationReportDecision(self):
         if not self._service_flag:
-            input("Is validation satisfactory?")
-            classifier_is_valid = self.dev_sys_io.decision_validation()
+            input("Choose one of the top 5 models (1-5) or reject all (action: reject)")
+            action, selected_model = self.dev_sys_io.decision_validation()
         else:
-            classifier_is_valid = random.choice([True, False])
-        logging.info(f"Validation satisfaction: {classifier_is_valid}")
-        return classifier_is_valid
+            # In automated mode, randomly accept a model or reject
+            import random
+            if random.choice([True, False]):
+                action = "accept"
+                selected_model = random.randint(1, 5)
+            else:
+                action = "reject"
+                selected_model = None
+        
+        logging.info(f"Validation decision - Action: {action}, Selected Model: {selected_model}")
+        return action, selected_model
     
     def _getTestDecision(self):
         if not self._service_flag:
@@ -140,32 +104,52 @@ class DevelopmentSystemOrchestrator:
         """
         from development_system._grid_search_parameters import GridSearchParameters
         
-        logging.info("DEVELOPMENT SYSTEM STARTED")
-        logging.warning(f"{ConfigurationParameters.DEVELOPMENT_IP} {ConfigurationParameters.DEVELOPMENT_PORT}")
+        logging.info("DEVELOPMENT SYSTEM STARTED\n")
+        
         # Start the Flask listener as a daemon thread
         listener = Thread(target=self.dev_sys_io.listener,
                         args=(ConfigurationParameters.DEVELOPMENT_IP,
                               ConfigurationParameters.DEVELOPMENT_PORT),
                         daemon=True)
         listener.start()
-        logging.info(f"Flask listener started on {ConfigurationParameters.DEVELOPMENT_IP}:{ConfigurationParameters.DEVELOPMENT_PORT}")
+
+        sleep(1)
+
+        # Get parameters set from ML engineer
+        parameters = self.dev_sys_io.getParameters()
+        logging.debug(f"Parameters received from ML engineer: {parameters}")
+
+        grid = parameters.get('grid_search', {})
+
+        # Get average parameters from grid search configuration
+        avg_layers = (grid.get('min_layers', 1) + grid.get('max_layers', 2)) // 2
+        avg_neurons = (grid.get('min_neurons', 50) + grid.get('max_neurons', 100)) // 2
+        avg_learning_rates = grid.get('learning_rate_init', [0.001, 0.01, 0.1])
+        avg_learning_rate = avg_learning_rates[len(avg_learning_rates) // 2]
         
-        stop_and_go = self._loadStopAndGo()
+        average_parameters = {
+            'hidden_layer_sizes': tuple([avg_neurons] * avg_layers),
+            'learning_rate_init': avg_learning_rate
+        }
+        logging.debug(f"Average parameters selected for training: {average_parameters}")
 
         # Step 1.1: Get learning sets from communication controller
         logging.info(f"Waiting for learning sets...")
         learning_sets = self.dev_sys_io.getLearningSets()
-        logging.info(f"Learning sets received")
+        logging.debug(f"Learning sets received")
         logging.debug(f"  Training samples: {learning_sets.get_train_features().shape[0]}")
         logging.debug(f"  Validation samples: {learning_sets.get_validation_features().shape[0]}")
         logging.debug(f"  Test samples: {learning_sets.get_test_features().shape[0]}")
+        
+        X_train = learning_sets.get_train_features()
+        y_train = learning_sets.get_train_labels()
 
-        # Step 1.2: Retrieve average parameters from validation orchestrator
-        average_parameters = self.validation_orchestrator.retrieveAverageParameters()
-        logging.info(f"Average parameters retrieved: {average_parameters}")
-
+        self.training_orchestrator.setTrainData(X_train, y_train)
+        
         classifier_is_valid = False
         validation_iteration = 0
+        best_params = None  # Will store selected model's parameters
+        selected_classifier = None  # Will store the selected trained classifier
         
         while not classifier_is_valid:
             validation_iteration += 1
@@ -179,25 +163,21 @@ class DevelopmentSystemOrchestrator:
             # Step 2: Training loop with learning curve analysis
             while not satisfied_with_learning_curve:
                 training_iteration += 1
-                logging.info(f"--- Training Iteration {training_iteration} ---")
+                logging.info(f"--- Training Iteration {training_iteration} ---\n")
 
                 num_iterations = self._getNumIterations()
                 
                 # Step 2.1: Set parameters for training
-                training_params = {
-                    'hidden_layer_sizes': average_parameters.get('hidden_layer_sizes', (100, 50)),
-                    'max_iter': num_iterations,
-                    'learning_rate_init': average_parameters.get('learning_rate_init', 0.001)
-                }
-                self.training_orchestrator.setParameters(training_params)
+                params = average_parameters.copy()
+                params['max_iter'] = num_iterations
+                self.training_orchestrator.setParameters(params)
                 
                 # Step 2.2: Train classifier with learning sets
-                X_train = learning_sets.get_train_features()
-                y_train = learning_sets.get_train_labels()
-                self.training_orchestrator.trainClassifier(X_train, y_train)
+
+                self.training_orchestrator.trainClassifier()
                 
                 # Step 2.3: Generate learning curve
-                learning_curve = self.learning_curve_model.generateLearningCurve()
+                learning_curve = self.learning_curve_model.generateLearningCurve(self.training_orchestrator)
                 
                 # Step 2.4: Show learning curve
                 self.learning_curve_view.showLearningCurve(learning_curve)
@@ -214,35 +194,46 @@ class DevelopmentSystemOrchestrator:
             logging.info(f"{'='*70}\n")
             
             # Create grid search parameters
-            grid_params = GridSearchParameters({
-                'hidden_layer_sizes': [(50,), (100, 50), (100, 100)],
-                'max_iter': [150, 200],
-                'learning_rate_init': [0.001, 0.01]
-            })
+            grid_params = GridSearchParameters(
+                min_layers=grid['min_layers'],
+                step_layers=grid['step_layers'],
+                max_layers=grid['max_layers'],
+                min_neurons=grid['min_neurons'],
+                step_neurons=grid['step_neurons'],
+                max_neurons=grid['max_neurons']
+            )
             
-            validation_report = self.validation_orchestrator.gridSearch(grid_params, learning_sets)
+            validation_report = self.validation_orchestrator.gridSearch(grid_params, num_iterations, learning_sets)
             
             # Step 3.2: Show validation report
             self.validation_report_view.showValidationReport(validation_report)
             
-            # Get best parameters from validation
-            best_params = validation_report.get_best_params()
-            best_score = validation_report.get_best_score()
-            logging.info(f"Best validation score: {best_score:.4f}")
-            logging.info(f"Best parameters: {best_params}")
-
-            classifier_is_valid = self._getValidationReportDecision()
+            # ML engineer chooses a model or rejects all
+            action, selected_model = self._getValidationReportDecision()
             
-            if not classifier_is_valid:
-                logging.info("Validation not satisfactory, restarting training...")
+            if action == "accept":
+                # Get the selected model's data (1-indexed from user, 0-indexed in list)
+                selected_model_data = validation_report.get_model(selected_model - 1)
+                best_params = selected_model_data['params']
+                best_score = selected_model_data['val_error']
+                selected_classifier = selected_model_data['classifier']
+                
+                logging.info(f"Selected Model {selected_model}:")
+                logging.info(f"  Validation error: {best_score:.6f}")
+                logging.info(f"  Parameters: {best_params}")
+                
+                classifier_is_valid = True
+            else:
+                logging.info("All models rejected, restarting training...")
+                classifier_is_valid = False
             
-        # Step 4: Test classifier with best parameters
+        # Step 4: Test classifier with selected pre-trained classifier
         logging.info(f"\n{'='*70}")
         logging.info("TESTING PHASE")
         logging.info(f"{'='*70}\n")
         
-        best_params = validation_report.get_best_params()
-        testing_report = self.testing_orchestrator.testClassifier(best_params, learning_sets)
+        # Use the selected model's pre-trained classifier
+        testing_report = self.testing_orchestrator.testClassifier(selected_classifier, learning_sets)
         
         # Step 4.2: Update test report model
         self.testing_report_model.updateReport(
@@ -256,12 +247,6 @@ class DevelopmentSystemOrchestrator:
         # Step 4.3: Show test report
         test_report = self.testing_report_model.getReport()
         self.testing_report_view.showTestReport(test_report)
-        
-        logging.info(f"✓ Test Results:")
-        logging.info(f"  Accuracy:  {testing_report.get_accuracy():.4f}")
-        logging.info(f"  Precision: {testing_report.get_precision():.4f}")
-        logging.info(f"  Recall:    {testing_report.get_recall():.4f}")
-        logging.info(f"  F1 Score:  {testing_report.get_f1_score():.4f}")
         
         # ML engineer decides to accept or reject classifier
         test_passed = self._getTestDecision()
@@ -278,8 +263,8 @@ class DevelopmentSystemOrchestrator:
             self.dev_sys_io.sendClassifier(classifier.get_classifier())
             logging.info("✓ Classifier successfully deployed to production!")
         else:
-            logging.info("✗ Test failed, classifier not deployed")
-        
+            self.dev_sys_io.send_restart_configuration()
+            logging.warning("✗ Test failed, classifier not deployed")
         logging.info(f"\n{'='*70}")
         logging.info("DEVELOPMENT SYSTEM COMPLETED")
         logging.info(f"{'='*70}\n")

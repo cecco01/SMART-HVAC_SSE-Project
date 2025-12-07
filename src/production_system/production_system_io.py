@@ -153,7 +153,7 @@ class ProductionSystemIO:
             message = {
                 'uuid': label.get_uuid(),
                 'power_level': label.get_power_level(),
-                'sender': 'classifier'
+                'expert': False
             }
             response = requests.post(endpoint, json=message, timeout=10)
             print(f"Label sent to Evaluation System: {response.status_code}")

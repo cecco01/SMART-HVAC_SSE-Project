@@ -1,5 +1,5 @@
 """
-Author: Giovanni Ligato
+Author: Francesco Barcherini
 """
 
 import json
@@ -95,7 +95,7 @@ class RecordSender:
             N = 8
 
             sensor = {}
-            sensor["uuid"] = self.sensors.iloc[index]["uuid"]
+            sensor["uuid"] = str(int(self.sensors.iloc[index]["uuid"]))
             sensor["source"] = "sensors"
             sensor_list = []
             sensor_value = {}
@@ -108,7 +108,7 @@ class RecordSender:
             bucket.append(sensor)
 
             relay = {}
-            relay["uuid"] = self.relay.iloc[index]["uuid"]
+            relay["uuid"] = str(int(self.relay.iloc[index]["uuid"]))
             relay["source"] = "relay"
             relay_list = []
             relay_value = {}
@@ -120,7 +120,7 @@ class RecordSender:
             bucket.append(relay)
 
             hvac = {}
-            hvac["uuid"] = self.hvac.iloc[index]["uuid"]
+            hvac["uuid"] = str(int(self.hvac.iloc[index]["uuid"]))
             hvac["source"] = "hvac"
             hvac_timestamp = self.hvac.iloc[index]["timestamp"]
             hvac_targetTemp = self.hvac.iloc[index]["targetTemp"]
@@ -129,7 +129,7 @@ class RecordSender:
 
             if include_labels:
                 label = {}
-                label["uuid"] = self.labels.iloc[index]["uuid"]
+                label["uuid"] = str(int(self.labels.iloc[index]["uuid"]))
                 label["source"] = "labels"
                 label_value = self.labels.iloc[index]["label"]
                 label["value"] = label_value

@@ -14,9 +14,17 @@ This module implements training for SMART HVAC classification:
 import numpy as np
 from sklearn.neural_network import MLPClassifier
 from sklearn.preprocessing import StandardScaler
+from sklearn.metrics import log_loss
 import pickle
 import logging
 import utility.colored_logging
+
+from sklearn.exceptions import ConvergenceWarning
+import warnings
+
+# Suppress only the ConvergenceWarning
+warnings.filterwarnings("ignore", category=ConvergenceWarning)
+
 
 class TrainingOrchestrator:
     """
@@ -39,8 +47,17 @@ class TrainingOrchestrator:
             Expected keys: hidden_layer_sizes, max_iter, learning_rate_init, etc.
         """
         self._parameters = parameters
+    
+    def setTrainData(self, X_train, y_train):
+        """
+        Set the training data
+        :param X_train: Training features (n_samples, n_features)
+        :param y_train: Training labels (n_samples,)
+        """
+        self.X_train = X_train
+        self.y_train = y_train
 
-    def trainClassifier(self, X_train=None, y_train=None):
+    def trainClassifier(self):
         """
         Train the HVAC classifier with the current parameters
         
@@ -58,23 +75,16 @@ class TrainingOrchestrator:
         - 1: LowPower
         - 2: HighPower
         
-        :param X_train: Training features (n_samples, 7), if None generates synthetic data
-        :param y_train: Training labels (n_samples,), if None generates synthetic data
         """
-        print(f"Training HVAC classifier with parameters: {self._parameters}")
-        
-        # Generate synthetic training data if not provided
-        if X_train is None or y_train is None:
+        logging.debug(f"Training HVAC classifier with parameters: {self._parameters}")
 
-            X_train, y_train = self._generate_synthetic_data(n_samples=1000)
-        
         # Extract parameters with defaults
-        hidden_layers = self._parameters.get('hidden_layer_sizes', (100, 50))
-        max_iter = self._parameters.get('max_iter', 200)
-        learning_rate = self._parameters.get('learning_rate_init', 0.001)
+        hidden_layers = self._parameters.get('hidden_layer_sizes')
+        max_iter = self._parameters.get('max_iter')
+        learning_rate = 0.001
         
         # Scale features
-        X_train_scaled = self._scaler.fit_transform(X_train)
+        X_train_scaled = self._scaler.fit_transform(self.X_train)
         
         # Create and train MLPClassifier
         self._model = MLPClassifier(
@@ -82,11 +92,11 @@ class TrainingOrchestrator:
             max_iter=max_iter,
             learning_rate_init=learning_rate,
             random_state=42,
-            early_stopping=True,
+            early_stopping=False,
             validation_fraction=0.1
         )
         
-        self._model.fit(X_train_scaled, y_train)
+        self._model.fit(X_train_scaled, self.y_train)
         
         # Store classifier info
         self._classifier = {
@@ -100,52 +110,17 @@ class TrainingOrchestrator:
             'class_names': ['Off', 'LowPower', 'HighPower']
         }
         
-        train_score = self._model.score(X_train_scaled, y_train)
-        print(f"Classifier trained successfully. Training accuracy: {train_score:.4f}")
+        # Calculate cross-entropy loss on training data
+        y_pred_proba = self._model.predict_proba(X_train_scaled)
+        cross_entropy = log_loss(self.y_train, y_pred_proba)
+        
+        train_score = self._model.score(X_train_scaled, self.y_train)
+        logging.debug(f"Classifier trained successfully. Training accuracy: {train_score:.4f}, Cross-Entropy Loss: {cross_entropy:.4f}")
+        
+        return cross_entropy
 
-    def _generate_synthetic_data(self, n_samples=1000):
-        """
-        Generate synthetic HVAC data for training
-        
-        :param n_samples: Number of samples to generate
-        :return: X_train, y_train
-        """
 
-        logging.warning("Generating synthetic training data")
-        np.random.seed(42)
-        
-        X = np.zeros((n_samples, 7))
-        y = np.zeros(n_samples, dtype=int)
-        
-        for i in range(n_samples):
-            # Feature generation with realistic patterns
-            mean_gen_power = np.random.uniform(0, 5000)  # Watts
-            power_solar = np.random.uniform(0, 3000)
-            power_home = np.random.uniform(1000, 4000)
-            solar_share = power_solar / (power_home + 1e-6)
-            
-            room_temp = np.random.uniform(18, 26)
-            target_temp = np.random.uniform(20, 24)
-            out_temp = np.random.uniform(5, 35)
-            
-            delta_T_target = target_temp - room_temp
-            delta_T_out = out_temp - room_temp
-            num_temp_changes = np.random.randint(0, 10)
-            time_of_day = np.random.randint(0, 4)
-            day_season = np.random.randint(0, 4)
-            
-            X[i] = [mean_gen_power, solar_share, delta_T_target, delta_T_out,
-                   num_temp_changes, time_of_day, day_season]
-            
-            # Simple logic for class labels
-            if delta_T_target < -1:  # Room warmer than target
-                y[i] = 0  # Off
-            elif delta_T_target > 2:  # Room much colder than target
-                y[i] = 2  # HighPower
-            else:
-                y[i] = 1  # LowPower
-        
-        return X, y
+
 
     def predict(self, X):
         """
