@@ -1,0 +1,35 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Smart HVAC Segregation Configuration",
+  "type": "object",
+  "properties": {
+    "sessionThreshold":       { "type": "integer", "minimum": 1 },
+    "toleranceInterval":      { "type": "number",  "minimum": 0 },
+    "sessionNumber":          { "type": "integer", "minimum": 1 },
+    "classBalanceProportion": {
+      "type": "object",
+      "patternProperties": {
+        "^[0-2]$": { "type": "number", "minimum": 0, "maximum": 1 }
+      },
+      "additionalProperties": false
+    },
+    "balancingTolerance":     { "type": "number", "minimum": 0 },
+    "minNumSessionToCollect": { "type": "integer", "minimum": 1 },
+    "minNumSession":          { "type": "integer", "minimum": 1 },
+    "serviceFlag":            { "type": "boolean" },
+    "trainRatio":             { "type": "number", "minimum": 0, "maximum": 1 },
+    "valRatio":               { "type": "number", "minimum": 0, "maximum": 1 },
+    "testRatio":              { "type": "number", "minimum": 0, "maximum": 1 }
+  },
+  "required": [
+    "sessionThreshold",
+    "toleranceInterval",
+    "sessionNumber",
+    "classBalanceProportion",
+    "balancingTolerance",
+    "minNumSessionToCollect",
+    "minNumSession",
+    "serviceFlag"
+  ],
+  "additionalProperties": false
+}

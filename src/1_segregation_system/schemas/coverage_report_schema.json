@@ -1,0 +1,14 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Smart HVAC Coverage Report",
+  "type": "object",
+  "properties": {
+    "isCovered": { "type": "boolean" },
+    "details": {
+      "type": "object",
+      "additionalProperties": true
+    }
+  },
+  "required": ["isCovered"],
+  "additionalProperties": false
+}

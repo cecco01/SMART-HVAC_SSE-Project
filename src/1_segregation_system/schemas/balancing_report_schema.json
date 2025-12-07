@@ -1,0 +1,16 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Smart HVAC Class Balancing Report",
+  "type": "object",
+  "properties": {
+    "differenceWRTAvg": {
+      "type": "object",
+      "patternProperties": {
+        "^[0-2]$": { "type": "number" }
+      },
+      "additionalProperties": false
+    }
+  },
+  "required": ["differenceWRTAvg"],
+  "additionalProperties": false
+}
