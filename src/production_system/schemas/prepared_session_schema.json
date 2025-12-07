@@ -48,14 +48,16 @@
       "minimum": 0
     },
     "timeOfDay": {
-      "type": "string",
-      "pattern": "^([0-1][0-9]|2[0-3]):[0-5][0-9]$",
-      "description": "Time of day in HH:MM format"
+      "type": "integer",
+      "description": "Time of day in minutes since midnight",
+      "minimum": 0,
+      "maximum": 1439
     },
     "daySeason": {
-      "type": "string",
-      "enum": ["spring", "summer", "autumn", "winter"],
-      "description": "Season of the year"
+      "type": "integer",
+      "description": "Day season encoded as integer (e.g., 0: winter, 1: spring, 2: summer, 3: fall)",
+      "minimum": 0,
+      "maximum": 3
     },
     "label": {
       "type": ["integer", "null"],
