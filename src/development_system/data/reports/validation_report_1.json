@@ -3,72 +3,39 @@
   "top_5_models": [
     {
       "rank": 1,
-      "hyperparameters": {
-        "hidden_layer_sizes": [
-          100,
-          50
-        ],
-        "max_iter": 100
-      },
-      "training_error": 0.310898,
-      "validation_error": 0.378132,
-      "error_difference": 0.067234,
-      "validation_accuracy": 0.895
-    },
-    {
-      "rank": 2,
-      "hyperparameters": {
-        "hidden_layer_sizes": [
-          50,
-          100
-        ],
-        "max_iter": 100
-      },
-      "training_error": 0.29908,
-      "validation_error": 0.389781,
-      "error_difference": 0.090701,
-      "validation_accuracy": 0.87
-    },
-    {
-      "rank": 3,
-      "hyperparameters": {
-        "hidden_layer_sizes": [
-          100,
-          100
-        ],
-        "max_iter": 100
-      },
+      "num_layers": 2,
+      "num_neurons": 100,
       "training_error": 0.257956,
       "validation_error": 0.396373,
       "error_difference": 0.138418,
       "validation_accuracy": 0.88
     },
     {
-      "rank": 4,
-      "hyperparameters": {
-        "hidden_layer_sizes": [
-          50,
-          50
-        ],
-        "max_iter": 100
-      },
+      "rank": 2,
+      "num_layers": 2,
+      "num_neurons": 50,
       "training_error": 0.353808,
       "validation_error": 0.408925,
       "error_difference": 0.055118,
       "validation_accuracy": 0.85
     },
     {
-      "rank": 5,
-      "hyperparameters": {
-        "hidden_layer_sizes": [
-          100
-        ],
-        "max_iter": 100
-      },
+      "rank": 3,
+      "num_layers": 1,
+      "num_neurons": 100,
       "training_error": 0.476589,
       "validation_error": 0.437552,
       "error_difference": 0.039037,
       "validation_accuracy": 0.88
+    },
+    {
+      "rank": 4,
+      "num_layers": 1,
+      "num_neurons": 50,
+      "training_error": 0.519298,
+      "validation_error": 0.464594,
+      "error_difference": 0.054704,
+      "validation_accuracy": 0.87
     }
   ]
 }

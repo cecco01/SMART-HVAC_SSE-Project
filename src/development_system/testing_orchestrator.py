@@ -24,11 +24,11 @@ class TestingOrchestrator:
         self._classifier = None
         self._test_results = None
 
-    def testClassifier(self, trained_classifier, learning_sets):
+    def testClassifier(self, classifier_obj, learning_sets):
         """
         Test the pre-trained classifier and generate metrics
-        :param trained_classifier:
-            Trained classifier dictionary from validation (contains model and scaler)
+        :param classifier_obj:
+            Classifier object from validation
         :param learning_sets:
             LearningSets object with test data
         :return:
@@ -40,8 +40,8 @@ class TestingOrchestrator:
         y_test = learning_sets.get_test_labels()
         
         # Use the pre-trained classifier directly
-        model = trained_classifier['model']
-        scaler = trained_classifier['scaler']
+        model = classifier_obj.model['model']
+        scaler = classifier_obj.model['scaler']
         
         # Scale test data and make predictions
         X_test_scaled = scaler.transform(X_test)
@@ -65,10 +65,10 @@ class TestingOrchestrator:
             precision=precision,
             recall=recall,
             f1_score=f1,
-            classifier=trained_classifier
+            classifier=classifier_obj
         )
         
-        self._classifier = trained_classifier
+        self._classifier = classifier_obj
         self._test_results = testing_report
         return testing_report
 

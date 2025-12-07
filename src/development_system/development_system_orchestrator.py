@@ -94,6 +94,16 @@ class DevelopmentSystemOrchestrator:
             test_passed = random.choice([True, False])
         logging.info(f"Test passed: {test_passed}")
         return test_passed
+    
+    def _calculate_average_parameters(self, grid):
+        # Get average parameters from grid search configuration
+        avg_layers = (grid.get('min_layers', 1) + grid.get('max_layers', 2)) // 2
+        avg_neurons = (grid.get('min_neurons', 50) + grid.get('max_neurons', 100)) // 2
+        
+        average_parameters = {
+            'hidden_layer_sizes': tuple([avg_neurons] * avg_layers)
+        }
+        return average_parameters
 
     def developClassifier(self):
         """
@@ -119,23 +129,19 @@ class DevelopmentSystemOrchestrator:
         parameters = self.dev_sys_io.getParameters()
         logging.debug(f"Parameters received from ML engineer: {parameters}")
 
-        grid = parameters.get('grid_search', {})
+        grid = parameters.get('grid_search')
+        TrainingOrchestrator.learning_rate = parameters.get('learning_rate')
 
         # Get average parameters from grid search configuration
-        avg_layers = (grid.get('min_layers', 1) + grid.get('max_layers', 2)) // 2
-        avg_neurons = (grid.get('min_neurons', 50) + grid.get('max_neurons', 100)) // 2
-        avg_learning_rates = grid.get('learning_rate_init', [0.001, 0.01, 0.1])
-        avg_learning_rate = avg_learning_rates[len(avg_learning_rates) // 2]
-        
-        average_parameters = {
-            'hidden_layer_sizes': tuple([avg_neurons] * avg_layers),
-            'learning_rate_init': avg_learning_rate
-        }
+
+        average_parameters = self._calculate_average_parameters(grid)
         logging.debug(f"Average parameters selected for training: {average_parameters}")
 
         # Step 1.1: Get learning sets from communication controller
         logging.info(f"Waiting for learning sets...")
+        
         learning_sets = self.dev_sys_io.getLearningSets()
+        
         logging.debug(f"Learning sets received")
         logging.debug(f"  Training samples: {learning_sets.get_train_features().shape[0]}")
         logging.debug(f"  Validation samples: {learning_sets.get_validation_features().shape[0]}")
@@ -168,9 +174,9 @@ class DevelopmentSystemOrchestrator:
                 num_iterations = self._getNumIterations()
                 
                 # Step 2.1: Set parameters for training
-                params = average_parameters.copy()
-                params['max_iter'] = num_iterations
-                self.training_orchestrator.setParameters(params)
+                TrainingOrchestrator.iterations = num_iterations
+                
+                self.training_orchestrator.setParameters(average_parameters)
                 
                 # Step 2.2: Train classifier with learning sets
 
@@ -214,13 +220,12 @@ class DevelopmentSystemOrchestrator:
             if action == "accept":
                 # Get the selected model's data (1-indexed from user, 0-indexed in list)
                 selected_model_data = validation_report.get_model(selected_model - 1)
-                best_params = selected_model_data['params']
-                best_score = selected_model_data['val_error']
                 selected_classifier = selected_model_data['classifier']
                 
                 logging.info(f"Selected Model {selected_model}:")
-                logging.info(f"  Validation error: {best_score:.6f}")
-                logging.info(f"  Parameters: {best_params}")
+                logging.info(f"  Architecture: {selected_classifier.num_layers} layers x {selected_classifier.num_neurons} neurons")
+                logging.info(f"  Validation error: {selected_classifier.validation_error:.6f}")
+                logging.info(f"  Training error: {selected_classifier.training_error:.6f}")
                 
                 classifier_is_valid = True
             else:
@@ -257,11 +262,11 @@ class DevelopmentSystemOrchestrator:
         logging.info(f"{'='*70}\n")
         
         if test_passed:
-            logging.info("✓ Test passed! Sending classifier to production...")
-            # Step 5.1: Send classifier - get the actual trained classifier
-            classifier = self.testing_orchestrator.getTestResults()
-            self.dev_sys_io.sendClassifier(classifier.get_classifier())
-            logging.info("✓ Classifier successfully deployed to production!")
+            logging.info(f"✓ Test passed! Sending classifier to production...")
+            # Step 5.1: Send classifier - get the classifier object
+            classifier_obj = self.testing_orchestrator.getTestResults().get_classifier()
+            self.dev_sys_io.sendClassifier(classifier_obj.model)
+            logging.info(f"✓ Classifier successfully deployed to production!")
         else:
             self.dev_sys_io.send_restart_configuration()
             logging.warning("✗ Test failed, classifier not deployed")
