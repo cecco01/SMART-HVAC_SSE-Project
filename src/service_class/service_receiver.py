@@ -9,8 +9,8 @@ import threading
 import jsonschema
 from flask import Flask, request, jsonify
 
-from service_class.ServiceClassParameters import ServiceClassParameters
-from service_class.CSVLogger import CSVLogger
+from service_class.service_class_parameters import ServiceClassParameters
+from service_class.csv_logger import CsvLogger
 
 
 class ServiceReceiver:
@@ -19,14 +19,14 @@ class ServiceReceiver:
 
     """
 
-    def __init__(self, host: str = '0.0.0.0', port: int = None, basedir: str = ".", csv_logger: CSVLogger = None):
+    def __init__(self, host: str = '0.0.0.0', port: int = None, basedir: str = ".", csv_logger: CsvLogger = None):
         """
         Initialize the Flask communication server.
 
         :param host: The host address for the Flask server.
         :param port: The port number for the Flask server.
         :param basedir: The base directory for the Flask server.
-        :param csv_logger: The CSVLogger instance to be used for logging.
+        :param csv_logger: The CsvLogger instance to be used for logging.
         """
 
         if port is None:
@@ -85,14 +85,12 @@ class ServiceReceiver:
                 print(f"Received timestamp: {json_timestamp}")
 
                 # Write the timestamp to the log
-                with open(self.timestamp_log_path, "a") as log_file:
+                with open(self.timestamp_log_path, "a", encoding="utf-8") as log_file:
                     log_file.write(f"{json_timestamp['timestamp']},{json_timestamp['system']},{json_timestamp['phase']}\n")
 
                 return jsonify({"status": "received"}), 200
-
-            else:
-                # JSON timestamp is invalid
-                return jsonify({"status": "error", "message": "Invalid JSON timestamp"}), 400
+            # JSON timestamp is invalid
+            return jsonify({"status": "error", "message": "Invalid JSON timestamp"}), 400
 
         # Define a route to receive configuration messages
         @self.app.route('/MessagingSystem', methods=['POST'])
@@ -109,7 +107,7 @@ class ServiceReceiver:
 
                 print(f"Received configuration: {json_configuration}")
 
-                with open(self.timestamp_log_path, "a") as log_file:
+                with open(self.timestamp_log_path, "a", encoding="utf-8") as log_file:
                     log_file.write(f"{time.time()},Service Class,{json_configuration['configuration']}\n")
 
                 if ServiceClassParameters.LOCAL_PARAMETERS["phase"] == "development":
@@ -160,10 +158,8 @@ class ServiceReceiver:
                     self.label_queue.put(json_label)
 
                 return jsonify({"status": "received"}), 200
-
-            else:
-                # JSON label is invalid
-                return jsonify({"status": "error", "message": "Invalid JSON label"}), 400
+            # JSON label is invalid
+            return jsonify({"status": "error", "message": "Invalid JSON label"}), 400
 
     def start_server(self):
         """
@@ -171,7 +167,7 @@ class ServiceReceiver:
         """
 
         # Writing the start time in the log
-        with open(self.timestamp_log_path, "a") as log_file:
+        with open(self.timestamp_log_path, "a", encoding="utf-8") as log_file:
             log_file.write(f"{time.time()},Service Class,start\n")
 
         thread = threading.Thread(target=self.app.run, kwargs={'host': self.host, 'port': self.port}, daemon=True)
@@ -204,7 +200,7 @@ class ServiceReceiver:
         :return: True if the JSON object is valid, False otherwise.
         """
 
-        with open(schema_path, "r") as schema_file:
+        with open(schema_path, "r", encoding="utf-8") as schema_file:
             schema = json.load(schema_file)
 
         try:
@@ -212,5 +208,4 @@ class ServiceReceiver:
             return True
         except jsonschema.ValidationError as e:
             print(f"Invalid JSON data: {e}")
-            return
-
+            return False

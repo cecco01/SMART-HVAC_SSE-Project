@@ -1,6 +1,7 @@
 {
     "SERVICE_FLAG": true,
     "NUM_ITERATIONS": 100,
+    "OVERFITTING_TOLERANCE": 0.1,
     "GRID_SEARCH_PARAMS": {
         "learning_rate": [0.01, 0.1, 0.5],
         "max_depth": [3, 5, 7],

@@ -3,14 +3,17 @@ Author: Francesco Barcherini
 """
 
 import json
-import pandas as pd
-import requests
 import random
+import requests
+import pandas as pd
 
-from service_class.UniqueRandomGenerator import UniqueRandomGenerator
-from service_class.ServiceClassParameters import ServiceClassParameters
+from service_class.unique_random_generator import UniqueRandomGenerator
+from service_class.service_class_parameters import ServiceClassParameters
 
 class RecordSender:
+    """
+    Class that sends records in random order.
+    """
 
     def __init__(self, basedir: str = "."):
         """
@@ -85,21 +88,19 @@ class RecordSender:
             # labels.csv:
             # - uuid: unique ideintifier (increasing integer from 1 to NUM_SESSIONS)
             # - label: Off, LowPower, HighPower
-            
 
             # for the row index, generate an object like
             # { "uuid": uuid, "source": "sensors", "value": {list<genPower, roomTemp, outTemp>} }
-            # the list is genPower1|roomTemp1|outTemp1, genPower2|roomTemp2|outTemp2, ..., genPowerN|roomTempN|outTempN with N = 8
-            
-            
-            N = 8
+            # the list is genPower1|roomTemp1|outTemp1, genPower2|roomTemp2|outTemp2, ..., genPowerN|roomTempN|outTempN with n_samples = 8
+
+            n_samples = 8
 
             sensor = {}
             sensor["uuid"] = str(int(self.sensors.iloc[index]["uuid"]))
             sensor["source"] = "sensors"
             sensor_list = []
             sensor_value = {}
-            for i in range(1, N + 1):
+            for i in range(1, n_samples + 1):
                 sensor_value["genPower"] = self.sensors.iloc[index][f"genPower{i}"]
                 sensor_value["roomTemp"] = self.sensors.iloc[index][f"roomTemp{i}"]
                 sensor_value["outTemp"] = self.sensors.iloc[index][f"outTemp{i}"]
@@ -112,7 +113,7 @@ class RecordSender:
             relay["source"] = "relay"
             relay_list = []
             relay_value = {}
-            for i in range(1, N + 1):
+            for i in range(1, n_samples + 1):
                 relay_value["power_solar"] = self.relay.iloc[index][f"power_solar{i}"]
                 relay_value["power_home"] = self.relay.iloc[index][f"power_home{i}"]
                 relay_list.append(relay_value.copy())
@@ -123,8 +124,8 @@ class RecordSender:
             hvac["uuid"] = str(int(self.hvac.iloc[index]["uuid"]))
             hvac["source"] = "hvac"
             hvac_timestamp = self.hvac.iloc[index]["timestamp"]
-            hvac_targetTemp = self.hvac.iloc[index]["targetTemp"]
-            hvac["value"] = {"timestamp": hvac_timestamp, "targetTemp": hvac_targetTemp}
+            hvac_target_temp = self.hvac.iloc[index]["targetTemp"]
+            hvac["value"] = {"timestamp": hvac_timestamp, "targetTemp": hvac_target_temp}
             bucket.append(hvac)
 
             if include_labels:
@@ -151,12 +152,8 @@ class RecordSender:
 
                 # Preparing the packet to send
                 print(record)
-                packet = {
-                    "port": ServiceClassParameters.GLOBAL_PARAMETERS["Service Class"]["port"],
-                    "message": json.dumps(record)
-                }
 
-                response = requests.post(url, json=packet)
+                response = requests.post(url, json=record, timeout=None)
                 if response.status_code == 200:
                     bucket.remove(record)
                 else:

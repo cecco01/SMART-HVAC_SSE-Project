@@ -27,15 +27,14 @@ class LearningCurveView:
         """
         Method used to display the learning curve
         :param learning_curve:
-            Array of tuples (iteration, cross_entropy_loss) representing the learning curve
+            LearningCurve object with training losses
         """
         import os
         
         self.curve_counter += 1
         
-        # Learning curve is an array of the losses
-        # Extract iterations and loss values
-        loss_values = [loss for loss in learning_curve]
+        # Extract data from LearningCurve object
+        loss_values = learning_curve.losses
         iterations = list(range(1, len(loss_values) + 1))
 
         learning_curve_json = {

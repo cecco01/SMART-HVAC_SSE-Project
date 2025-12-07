@@ -4,10 +4,10 @@ Author: Francesco Barcherini
 
 import time
 
-from service_class.ServiceClassParameters import ServiceClassParameters
-from service_class.ServiceReceiver import ServiceReceiver
-from service_class.RecordSender import RecordSender
-from service_class.CSVLogger import CSVLogger
+from service_class.service_class_parameters import ServiceClassParameters
+from service_class.service_receiver import ServiceReceiver
+from service_class.record_sender import RecordSender
+from service_class.csv_logger import CsvLogger
 
 class ServiceClassOrchestrator:
     """
@@ -25,14 +25,14 @@ class ServiceClassOrchestrator:
         self.basedir = basedir
 
         # Load the parameters of the Service Class
-        ServiceClassParameters.loadParameters(self.basedir)
+        ServiceClassParameters.load_parameters(self.basedir)
 
-        self.csv_logger = CSVLogger(self.basedir, ServiceClassParameters.LOCAL_PARAMETERS["phase"])
+        self.csv_logger = CsvLogger(self.basedir, ServiceClassParameters.LOCAL_PARAMETERS["phase"])
 
-        self.serviceReceiver = ServiceReceiver(host=ServiceClassParameters.GLOBAL_PARAMETERS["Service Class"]["ip"],
-                                          port=ServiceClassParameters.GLOBAL_PARAMETERS["Service Class"]["port"], basedir=self.basedir, csv_logger=self.csv_logger)
+        self.service_receiver = ServiceReceiver(host=ServiceClassParameters.GLOBAL_PARAMETERS["Service Class"]["ip"],
+                                                port=ServiceClassParameters.GLOBAL_PARAMETERS["Service Class"]["port"], basedir=self.basedir, csv_logger=self.csv_logger)
 
-        self.recordSender = RecordSender(basedir=self.basedir)
+        self.record_sender = RecordSender(basedir=self.basedir)
 
 
 
@@ -44,7 +44,7 @@ class ServiceClassOrchestrator:
         print("Service Class started.")
 
         # Start the Service Receiver server
-        self.serviceReceiver.start_server()
+        self.service_receiver.start_server()
 
 
         if ServiceClassParameters.LOCAL_PARAMETERS["phase"] == "all_phases":
@@ -73,13 +73,13 @@ class ServiceClassOrchestrator:
                 print("Starting " + phase + " phase.")
 
                 # Preparing the bucket for the phase
-                bucket = self.recordSender.prepare_bucket(ServiceClassParameters.LOCAL_PARAMETERS[f"{phase}_sessions"], include_labels)
+                bucket = self.record_sender.prepare_bucket(ServiceClassParameters.LOCAL_PARAMETERS[f"{phase}_sessions"], include_labels)
 
                 # Updating CSV file with the phase
                 self.csv_logger.log(f"{phase},{time.time()},start")
 
                 # Sending the bucket
-                self.recordSender.send_bucket(bucket)
+                self.record_sender.send_bucket(bucket)
 
                 # Updating CSV file
                 self.csv_logger.log(f"{phase},{time.time()},records_sent")
@@ -88,7 +88,7 @@ class ServiceClassOrchestrator:
                     print("Waiting for the production configuration message.")
 
                     # Waiting for the production configuration message
-                    configuration = self.serviceReceiver.get_configuration()
+                    configuration = self.service_receiver.get_configuration()
 
                     # Updating CSV file
                     self.csv_logger.log(f"{phase},{time.time()},{configuration['configuration']}")
@@ -103,7 +103,7 @@ class ServiceClassOrchestrator:
 
                     # Waiting for the labels
                     for _ in range(ServiceClassParameters.LOCAL_PARAMETERS[f"{phase}_sessions"]):
-                        label = self.serviceReceiver.get_label()
+                        _ = self.service_receiver.get_label()
 
                     # Updating CSV file
                     self.csv_logger.log(f"{phase},{time.time()},labels_received")
@@ -122,13 +122,13 @@ class ServiceClassOrchestrator:
                 print(f"Developing classifier {i}.")
 
                 # Preparing the bucket for the development
-                bucket = self.recordSender.prepare_bucket(ServiceClassParameters.LOCAL_PARAMETERS["development_sessions"], include_labels=True)
+                bucket = self.record_sender.prepare_bucket(ServiceClassParameters.LOCAL_PARAMETERS["development_sessions"], include_labels=True)
 
                 # Updating CSV file with the classifier
                 self.csv_logger.log(f"{i},{time.time()},start")
 
                 # Sending the bucket
-                self.recordSender.send_bucket(bucket)
+                self.record_sender.send_bucket(bucket)
 
                 # Updating CSV file
                 self.csv_logger.log(f"{i},{time.time()},records_sent")
@@ -139,18 +139,18 @@ class ServiceClassOrchestrator:
             # Writing headers to the CSV file
             self.csv_logger.write_header("sessions,timestamp,status")
 
-            for i in range(1, ServiceClassParameters.LOCAL_PARAMETERS["production_sessions"]+1):
+            for i in range(1, ServiceClassParameters.LOCAL_PARAMETERS["production_sessions"] + 1):
 
                 print(f"Starting production phase {i}.")
 
                 # Preparing the bucket for the production
-                bucket = self.recordSender.prepare_bucket(i, include_labels=False)
+                bucket = self.record_sender.prepare_bucket(i, include_labels=False)
 
                 # Updating CSV file with the session
                 self.csv_logger.log(f"{i},{time.time()},start")
 
                 # Sending the bucket
-                self.recordSender.send_bucket(bucket)
+                self.record_sender.send_bucket(bucket)
 
                 # Updating CSV file
                 self.csv_logger.log(f"{i},{time.time()},records_sent")

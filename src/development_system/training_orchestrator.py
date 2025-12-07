@@ -31,24 +31,23 @@ class TrainingOrchestrator:
     This class handles the training process of the HVAC classifier using neural networks
     """
     learning_rate = 0.001  # Default learning rate
-    iterations = 100  # Default number of iterations
+    
     def __init__(self):
         """
         Constructor of the training orchestrator
         """
-        self._parameters = {}
+        self._training_params = None
         self._classifier = None
         self._scaler = StandardScaler()
         self._model = None
         
-    def setParameters(self, parameters):
+    def setParameters(self, training_params):
         """
         Set the parameters for training
-        :param parameters:
-            Dictionary of parameters for training
-            Expected keys: hidden_layer_sizes, max_iter, learning_rate_init, etc.
+        :param training_params:
+            TrainingParameters object with num_iterations, num_layers, num_neurons
         """
-        self._parameters = parameters
+        self._training_params = training_params
     
     def setTrainData(self, X_train, y_train):
         """
@@ -78,10 +77,10 @@ class TrainingOrchestrator:
         - 2: HighPower
         
         """
-        logging.debug(f"Training HVAC classifier with parameters: {self._parameters}")
+        logging.debug(f"Training HVAC classifier with parameters: {self._training_params.to_dict()}")
 
-        # Extract parameters with defaults
-        hidden_layers = self._parameters.get('hidden_layer_sizes')
+        # Extract parameters from TrainingParameters object
+        hidden_layers = tuple([self._training_params.num_neurons] * self._training_params.num_layers)
         
         # Scale features
         X_train_scaled = self._scaler.fit_transform(self.X_train)
@@ -89,7 +88,7 @@ class TrainingOrchestrator:
         # Create and train MLPClassifier
         self._model = MLPClassifier(
             hidden_layer_sizes=hidden_layers,
-            max_iter=TrainingOrchestrator.iterations,
+            max_iter=self._training_params.num_iterations,
             learning_rate_init=TrainingOrchestrator.learning_rate,
             random_state=42,
             early_stopping=False,
@@ -99,13 +98,9 @@ class TrainingOrchestrator:
         self._model.fit(X_train_scaled, self.y_train)
         
         # Store classifier info - simplified structure
-        hidden_layer_sizes = self._parameters.get('hidden_layer_sizes')
-        num_layers = len(hidden_layer_sizes)
-        num_neurons = hidden_layer_sizes[0] if hidden_layer_sizes else 0
-        
         self._classifier = {
-            'num_layers': num_layers,
-            'num_neurons': num_neurons,
+            'num_layers': self._training_params.num_layers,
+            'num_neurons': self._training_params.num_neurons,
             'model': self._model,
             'scaler': self._scaler
         }
