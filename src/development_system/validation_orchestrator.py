@@ -90,13 +90,30 @@ class ValidationOrchestrator:
             logging.debug(f"Validation error (cross-entropy): {val_error:.4f}")
             logging.debug(f"Validation accuracy: {accuracy:.4f}")
             
+            # Extract architecture info
+            hidden_layer_sizes = params.get('hidden_layer_sizes')
+            num_layers = len(hidden_layer_sizes)
+            num_neurons = hidden_layer_sizes[0] if hidden_layer_sizes else 0
+            
+            # Create Classifier object
+            from development_system._classifier import Classifier
+            classifier_obj = Classifier(
+                num_layers=num_layers,
+                num_neurons=num_neurons,
+                training_error=train_error,
+                validation_error=val_error,
+                model=trainer.getClassifier()
+            )
+            
             all_results.append({
                 'params': params,
+                'num_layers': num_layers,
+                'num_neurons': num_neurons,
                 'train_error': train_error,
                 'val_error': val_error,
                 'error_diff': abs(val_error - train_error),
                 'accuracy': accuracy,
-                'classifier': trainer.getClassifier()  # Store the trained classifier
+                'classifier': classifier_obj
             })
         
         # Sort by validation error (ascending - lower is better)

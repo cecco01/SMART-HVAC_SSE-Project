@@ -44,7 +44,8 @@ class ValidationReportView:
         for i, model in enumerate(top_models):
             validation_report_json["top_5_models"].append({
                 "rank": i + 1,
-                "hyperparameters": model['params'],
+                "num_layers": model['num_layers'],
+                "num_neurons": model['num_neurons'],
                 "training_error": round(model['train_error'], 6),
                 "validation_error": round(model['val_error'], 6),
                 "error_difference": round(model['error_diff'], 6),
@@ -68,7 +69,7 @@ class ValidationReportView:
         
         for i, model in enumerate(top_models):
             logging.debug(f"\nRank {i + 1}:")
-            logging.debug(f"  Hyperparameters: {model['params']}")
+            logging.debug(f"  Architecture: {model['num_layers']} layers x {model['num_neurons']} neurons")
             logging.debug(f"  Training Error (Cross-Entropy):   {model['train_error']:.6f}")
             logging.debug(f"  Validation Error (Cross-Entropy): {model['val_error']:.6f}")
             logging.debug(f"  Error Difference (|Val - Train|): {model['error_diff']:.6f}")

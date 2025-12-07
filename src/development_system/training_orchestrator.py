@@ -30,6 +30,8 @@ class TrainingOrchestrator:
     """
     This class handles the training process of the HVAC classifier using neural networks
     """
+    learning_rate = 0.001  # Default learning rate
+    iterations = 100  # Default number of iterations
     def __init__(self):
         """
         Constructor of the training orchestrator
@@ -80,8 +82,6 @@ class TrainingOrchestrator:
 
         # Extract parameters with defaults
         hidden_layers = self._parameters.get('hidden_layer_sizes')
-        max_iter = self._parameters.get('max_iter')
-        learning_rate = 0.001
         
         # Scale features
         X_train_scaled = self._scaler.fit_transform(self.X_train)
@@ -89,8 +89,8 @@ class TrainingOrchestrator:
         # Create and train MLPClassifier
         self._model = MLPClassifier(
             hidden_layer_sizes=hidden_layers,
-            max_iter=max_iter,
-            learning_rate_init=learning_rate,
+            max_iter=TrainingOrchestrator.iterations,
+            learning_rate_init=TrainingOrchestrator.learning_rate,
             random_state=42,
             early_stopping=False,
             validation_fraction=0.1
@@ -98,16 +98,16 @@ class TrainingOrchestrator:
         
         self._model.fit(X_train_scaled, self.y_train)
         
-        # Store classifier info
+        # Store classifier info - simplified structure
+        hidden_layer_sizes = self._parameters.get('hidden_layer_sizes')
+        num_layers = len(hidden_layer_sizes)
+        num_neurons = hidden_layer_sizes[0] if hidden_layer_sizes else 0
+        
         self._classifier = {
-            'type': 'MLPClassifier',
-            'parameters': self._parameters,
-            'trained': True,
+            'num_layers': num_layers,
+            'num_neurons': num_neurons,
             'model': self._model,
-            'scaler': self._scaler,
-            'n_features': 7,
-            'n_classes': 3,
-            'class_names': ['Off', 'LowPower', 'HighPower']
+            'scaler': self._scaler
         }
         
         # Calculate cross-entropy loss on training data

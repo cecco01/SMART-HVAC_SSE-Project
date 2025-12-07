@@ -35,6 +35,8 @@ class GridSearchParameters:
     def _generate_parameter_grid(self):
         """
         Generate parameter grid from layer and neuron specifications
+        Only generates architectures where all layers have the same number of neurons
+        (e.g., (50, 50), (100, 100), not (50, 100))
         :return:
             Dictionary with 'hidden_layer_sizes' key
         """
@@ -42,12 +44,10 @@ class GridSearchParameters:
         
         # Generate all layer configurations
         for num_layers in range(self.min_layers, self.max_layers + 1, self.step_layers):
-            # Generate all neuron configurations for this number of layers
-            neuron_options = range(self.min_neurons, self.max_neurons + 1, self.step_neurons)
-            
-            # Create all combinations of neurons for this layer count
-            for neuron_combination in itertools.product(neuron_options, repeat=num_layers):
-                hidden_layer_sizes.append(tuple(neuron_combination))
+            # Generate configurations with same neurons per layer
+            for num_neurons in range(self.min_neurons, self.max_neurons + 1, self.step_neurons):
+                # Create tuple with same number of neurons for all layers
+                hidden_layer_sizes.append(tuple([num_neurons] * num_layers))
         
         return {
             'hidden_layer_sizes': hidden_layer_sizes,
