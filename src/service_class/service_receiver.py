@@ -95,11 +95,7 @@ class ServiceReceiver:
         # Define a route to receive configuration messages
         @self.app.route('/MessagingSystem', methods=['POST'])
         def receive_configuration():
-
-            packet = request.get_json()
-
-            # Get the json configuration from the packet
-            json_configuration = json.loads(packet["message"])
+            json_configuration = request.get_json()
 
             # Validate the configuration
             if self._validate_json(json_configuration, self.configuration_schema_path):
@@ -108,12 +104,12 @@ class ServiceReceiver:
                 print(f"Received configuration: {json_configuration}")
 
                 with open(self.timestamp_log_path, "a", encoding="utf-8") as log_file:
-                    log_file.write(f"{time.time()},Service Class,{json_configuration['configuration']}\n")
+                    log_file.write(f"{time.time()},Service Class,{json_configuration['action']}\n")
 
                 if ServiceClassParameters.LOCAL_PARAMETERS["phase"] == "development":
-                    if json_configuration["configuration"] == "production":
+                    if json_configuration["action"] == "production":
                         if self.csv_logger is not None:
-                            self.csv_logger.log(f"{self.developed_classifiers},{time.time()},{json_configuration['configuration']}")
+                            self.csv_logger.log(f"{self.developed_classifiers},{time.time()},{json_configuration['action']}")
                             self.developed_classifiers += 1
 
                 else:
@@ -131,7 +127,7 @@ class ServiceReceiver:
             packet = request.get_json()
 
             # Get the json label from the packet
-            json_label = json.loads(packet["message"])
+            json_label = packet
 
             # Validate the label
             if self._validate_json(json_label, self.label_schema_path):

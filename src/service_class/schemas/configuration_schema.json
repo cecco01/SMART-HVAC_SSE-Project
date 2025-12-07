@@ -2,10 +2,10 @@
   "title": "Message",
   "type": "object",
   "required": [
-    "configuration"
+    "action"
   ],
   "properties": {
-    "configuration": {
+    "action": {
       "type": "string",
       "enum": ["production", "restart", "unbalanced_classes", "coverage_not_satisfied"]
     }
