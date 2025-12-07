@@ -5,6 +5,9 @@ Author: Francesco Barcherini
 import random
 
 class UniqueRandomGenerator:
+    """
+    Generator of unique numbers from a set in random order
+    """
     def __init__(self, lower_bound, upper_bound):
         """
         Initializes the generator with a range.

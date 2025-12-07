@@ -67,7 +67,7 @@ class LabelsBufferController:
             query = f"DELETE FROM {table} WHERE uuid=\"{uuid}\" " \
                     f"AND power_level={power_level} AND expert={expert};"
             self.db.commit_query(query)
-    
+
     def delete_labels(self):
         """
         This method is used to delete all the labels stored in the database
@@ -104,7 +104,7 @@ class LabelsBufferController:
             expert_label = Label(row[3], row[4], row[5])
             labels.append((classifier_label, expert_label))
         return labels
-    
+
     def get_num_labels(self):
         """
         This method is used to get the number of classifier labels stored in the database
@@ -122,7 +122,7 @@ class LabelsBufferController:
         row = self.db.select_single_return(query)
         num_labels = row[0]
         return num_labels
-    
+
     def labels_sufficient(self):
         """
         This method is used to check if the number of labels stored is sufficient to
@@ -134,4 +134,3 @@ class LabelsBufferController:
         required_labels = ConfigurationParameters.MIN_LABELS
         sufficient = num_labels >= required_labels
         return sufficient
-
