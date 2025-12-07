@@ -96,7 +96,7 @@ class ProductionSystemOrchestrator:
                 print(f"Prepared Session received with UUID: {data.UUID}")
                 prepared_session = data
                 label = self._classifier_controller.classify(prepared_session)
-                print(f"Classification complete. Label: {label.get_anomalous()}")
+                print(f"Classification complete. Label: {label.get_power_level()}")
 
                 # If evaluation phase is true, the label is also sent to the Evaluation System
                 if self._evaluation_phase:
