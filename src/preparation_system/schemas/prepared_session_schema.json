@@ -1,0 +1,37 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "properties": {
+    "UUID": {
+      "type": "string"
+    },
+    "meanGenPower": {
+      "type": "number"
+    },
+    "solarShare": {
+      "type": "number"
+    },
+    "dT_target": {
+      "type": "number"
+    },
+    "dT_out": {
+      "type": "number"
+    },
+    "n_target_temp_changes": {
+      "type": "integer"
+    },
+    "timeOfDay": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 1439
+    },
+    "daySeason": {
+      "type": "integer",
+      "enum": [0, 1, 2, 3]
+    },
+    "label": {
+      "type": ["string", "null"]
+    }
+  },
+  "required": ["UUID", "meanGenPower", "solarShare", "dT_target", "dT_out", "n_target_temp_changes", "timeOfDay", "daySeason"]
+}

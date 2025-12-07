@@ -1,0 +1,11 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "properties": {
+    "development_phase": {
+      "type": "boolean",
+      "description": "If true, sends data to segregation system; if false, sends to production/classification system"
+    }
+  },
+  "required": ["development_phase"]
+}

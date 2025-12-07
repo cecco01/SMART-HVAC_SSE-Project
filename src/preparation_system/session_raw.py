@@ -9,9 +9,9 @@
 #   - Dati grezzi: sensors, relay, hvac, label
 #
 # Implementa i tre metodi principali richiesti dal sequence diagram:
-#   ✓ checkSamples()
-#   ✓ correctSamples()
-#   ✓ extractFeatures()
+#   checkSamples()
+#   correctSamples()
+#   extractFeatures()
 #
 # Alla fine produce un oggetto PreparedSession.
 # ------------------------------------------------------------

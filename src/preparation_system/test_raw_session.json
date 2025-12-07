@@ -1,0 +1,203 @@
+{
+  "content": "raw_session",
+  "uuid": "test-session-12345",
+  "sensor_record": {
+    "uuid": "sensor-uuid-001",
+    "data": [
+      {
+        "timestamp": "2025-06-15T10:00:00",
+        "genPower": 150.5,
+        "roomTemp": 22.3,
+        "outTemp": 28.7
+      },
+      {
+        "timestamp": "2025-06-15T10:01:00",
+        "genPower": 152.0,
+        "roomTemp": 22.5,
+        "outTemp": 28.9
+      },
+      {
+        "timestamp": "2025-06-15T10:02:00",
+        "genPower": 155.3,
+        "roomTemp": 22.7,
+        "outTemp": 29.1
+      },
+      {
+        "timestamp": "2025-06-15T10:03:00",
+        "genPower": 158.7,
+        "roomTemp": 23.0,
+        "outTemp": 29.3
+      },
+      {
+        "timestamp": "2025-06-15T10:04:00",
+        "genPower": 160.2,
+        "roomTemp": 23.2,
+        "outTemp": 29.5
+      },
+      {
+        "timestamp": "2025-06-15T10:05:00",
+        "genPower": 162.5,
+        "roomTemp": 23.5,
+        "outTemp": 29.8
+      },
+      {
+        "timestamp": "2025-06-15T10:06:00",
+        "genPower": null,
+        "roomTemp": 23.7,
+        "outTemp": 30.0
+      },
+      {
+        "timestamp": "2025-06-15T10:07:00",
+        "genPower": 165.0,
+        "roomTemp": 24.0,
+        "outTemp": 30.2
+      },
+      {
+        "timestamp": "2025-06-15T10:08:00",
+        "genPower": 167.3,
+        "roomTemp": 24.2,
+        "outTemp": 30.5
+      },
+      {
+        "timestamp": "2025-06-15T10:09:00",
+        "genPower": 170.0,
+        "roomTemp": 24.5,
+        "outTemp": 30.7
+      }
+    ]
+  },
+  "relay_record": {
+    "uuid": "relay-uuid-001",
+    "data": [
+      {
+        "timestamp": "2025-06-15T10:00:00",
+        "power_solar": 200.0,
+        "power_home": 180.5
+      },
+      {
+        "timestamp": "2025-06-15T10:01:00",
+        "power_solar": 205.3,
+        "power_home": 182.0
+      },
+      {
+        "timestamp": "2025-06-15T10:02:00",
+        "power_solar": 210.7,
+        "power_home": 185.3
+      },
+      {
+        "timestamp": "2025-06-15T10:03:00",
+        "power_solar": 215.0,
+        "power_home": 188.7
+      },
+      {
+        "timestamp": "2025-06-15T10:04:00",
+        "power_solar": 220.5,
+        "power_home": 190.2
+      },
+      {
+        "timestamp": "2025-06-15T10:05:00",
+        "power_solar": 225.0,
+        "power_home": 192.5
+      },
+      {
+        "timestamp": "2025-06-15T10:06:00",
+        "power_solar": 230.3,
+        "power_home": 195.0
+      },
+      {
+        "timestamp": "2025-06-15T10:07:00",
+        "power_solar": 235.7,
+        "power_home": 197.3
+      },
+      {
+        "timestamp": "2025-06-15T10:08:00",
+        "power_solar": 240.0,
+        "power_home": 200.0
+      },
+      {
+        "timestamp": "2025-06-15T10:09:00",
+        "power_solar": 245.5,
+        "power_home": 202.5
+      }
+    ]
+  },
+  "hvac_record": {
+    "uuid": "hvac-uuid-001",
+    "data": [
+      {
+        "timestamp": "2025-06-15T10:00:00",
+        "powerConsumption": 45.2,
+        "status": "ON",
+        "mode": "COOL",
+        "targetTemp": 24.0
+      },
+      {
+        "timestamp": "2025-06-15T10:01:00",
+        "powerConsumption": 45.5,
+        "status": "ON",
+        "mode": "COOL",
+        "targetTemp": 24.0
+      },
+      {
+        "timestamp": "2025-06-15T10:02:00",
+        "powerConsumption": 46.0,
+        "status": "ON",
+        "mode": "COOL",
+        "targetTemp": 24.0
+      },
+      {
+        "timestamp": "2025-06-15T10:03:00",
+        "powerConsumption": 46.3,
+        "status": "ON",
+        "mode": "COOL",
+        "targetTemp": 23.5
+      },
+      {
+        "timestamp": "2025-06-15T10:04:00",
+        "powerConsumption": 46.7,
+        "status": "ON",
+        "mode": "COOL",
+        "targetTemp": 23.5
+      },
+      {
+        "timestamp": "2025-06-15T10:05:00",
+        "powerConsumption": 47.0,
+        "status": "ON",
+        "mode": "COOL",
+        "targetTemp": 23.5
+      },
+      {
+        "timestamp": "2025-06-15T10:06:00",
+        "powerConsumption": 47.5,
+        "status": "ON",
+        "mode": "COOL",
+        "targetTemp": 23.0
+      },
+      {
+        "timestamp": "2025-06-15T10:07:00",
+        "powerConsumption": 48.0,
+        "status": "ON",
+        "mode": "COOL",
+        "targetTemp": 23.0
+      },
+      {
+        "timestamp": "2025-06-15T10:08:00",
+        "powerConsumption": 48.3,
+        "status": "ON",
+        "mode": "COOL",
+        "targetTemp": 23.0
+      },
+      {
+        "timestamp": "2025-06-15T10:09:00",
+        "powerConsumption": 48.7,
+        "status": "ON",
+        "mode": "COOL",
+        "targetTemp": 23.0
+      }
+    ]
+  },
+  "label": {
+    "uuid": "label-uuid-001",
+    "value": "MEDIUM"
+  }
+}
