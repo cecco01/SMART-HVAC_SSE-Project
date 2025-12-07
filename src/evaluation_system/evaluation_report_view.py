@@ -51,7 +51,7 @@ class EvaluationReportView:
         # }
 
         eval_report = {
-            "table": list(),
+            "table": [],
             "total_errors": total_errors,
             "consecutive_errors": consecutive_errors,
             "max_errors": max_errors,

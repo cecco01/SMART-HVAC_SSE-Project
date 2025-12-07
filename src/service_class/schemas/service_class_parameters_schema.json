@@ -1,5 +1,5 @@
 {
-  "title": "ServiceClassParameters",
+  "title": "service_class_parameters",
   "type": "object",
   "required": [
     "phase",

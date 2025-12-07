@@ -23,7 +23,7 @@ class ServiceClassParameters:
     GLOBAL_PARAMETERS = {}
 
     @staticmethod
-    def loadParameters(basedir: str = "."):
+    def load_parameters(basedir: str = "."):
         """
         This method is used to load the parameters of the Service Class.
 
@@ -31,13 +31,13 @@ class ServiceClassParameters:
         """
 
         try:
-            with open(f"{basedir}/{ServiceClassParameters.LOCAL_PARAMETERS_PATH}", "r") as local_params:
+            with open(f"{basedir}/{ServiceClassParameters.LOCAL_PARAMETERS_PATH}", "r", encoding="utf-8") as local_params:
                 ServiceClassParameters.LOCAL_PARAMETERS = json.load(local_params)
 
                 if not ServiceClassParameters._validate_json(ServiceClassParameters.LOCAL_PARAMETERS, "local", basedir):
                     print("Invalid local parameters.")
 
-                with open(f"{basedir}/{ServiceClassParameters.GLOBAL_PARAMETERS_PATH}", "r") as global_params:
+                with open(f"{basedir}/{ServiceClassParameters.GLOBAL_PARAMETERS_PATH}", "r", encoding="utf-8") as global_params:
                     ServiceClassParameters.GLOBAL_PARAMETERS = json.load(global_params)
 
                     if not ServiceClassParameters._validate_json(ServiceClassParameters.GLOBAL_PARAMETERS, "global", basedir):
@@ -63,8 +63,8 @@ class ServiceClassParameters:
             schema_path = f"{basedir}/{ServiceClassParameters.GLOBAL_PARAMETERS_SCHEMA_PATH}"
         else:
             return False
-        
-        with open(schema_path, "r") as schema_file:
+
+        with open(schema_path, "r", encoding="utf-8") as schema_file:
             schema = json.load(schema_file)
 
         try:

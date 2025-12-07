@@ -4,7 +4,8 @@ Author: Francesco Barcherini
 
 import os
 
-class CSVLogger:
+
+class CsvLogger:
     """
     Handles CSV logging for different phases of the Service Class.
     Ensures that existing files are not overwritten.
@@ -12,9 +13,9 @@ class CSVLogger:
 
     def __init__(self, basedir: str, phase: str):
         """
-        Initialize the CSVLogger.
+        Initialize the CsvLogger.
 
-        :param basedir: The base directory for the CSVLogger.
+        :param basedir: The base directory for the CsvLogger.
         :param phase: The phase for which to log.
         """
 
@@ -41,7 +42,7 @@ class CSVLogger:
 
         :param header: The header to write.
         """
-        with open(self.file_path, "w") as file:
+        with open(self.file_path, "w", encoding="utf-8") as file:
             file.write(header + "\n")
 
     def log(self, row: str):
@@ -50,5 +51,5 @@ class CSVLogger:
 
         :param row: The row to append.
         """
-        with open(self.file_path, "a") as file:
+        with open(self.file_path, "a", encoding="utf-8") as file:
             file.write(row + "\n")
