@@ -11,62 +11,25 @@ class Classifier:
     """
     Model class to represent a trained classifier
     """
-    def __init__(self, model_type, parameters, trained=False):
+    def __init__(self, num_layers, num_neurons, training_error, validation_error, model):
         """
         Constructor of a classifier object
-        :param model_type:
-            Type of the classifier (e.g., 'RandomForest', 'SVM')
-        :param parameters:
-            Dictionary of parameters used to train the classifier
-        :param trained:
-            Boolean indicating if the classifier has been trained
-        """
-        self._model_type = model_type
-        self._parameters = parameters
-        self._trained = trained
-        self._model = None
-
-    def get_model_type(self):
-        """
-        :return:
-            The type of the classifier
-        """
-        return self._model_type
-
-    def get_parameters(self):
-        """
-        :return:
-            Dictionary of classifier parameters
-        """
-        return self._parameters
-
-    def is_trained(self):
-        """
-        :return:
-            Boolean indicating if the classifier is trained
-        """
-        return self._trained
-
-    def set_trained(self, trained):
-        """
-        :param trained:
-            Boolean to set the trained status
-        """
-        self._trained = trained
-
-    def get_model(self):
-        """
-        :return:
-            The trained model object
-        """
-        return self._model
-
-    def set_model(self, model):
-        """
+        :param num_layers:
+            Number of hidden layers in the neural network
+        :param num_neurons:
+            Number of neurons per hidden layer
+        :param training_error:
+            Cross-entropy loss on training data
+        :param validation_error:
+            Cross-entropy loss on validation data
         :param model:
-            The model object to set
+            The trained MLPClassifier model with scaler
         """
-        self._model = model
+        self.num_layers = num_layers
+        self.num_neurons = num_neurons
+        self.training_error = training_error
+        self.validation_error = validation_error
+        self.model = model  # Dictionary with 'model' and 'scaler' keys
 
     def to_dict(self):
         """
@@ -74,7 +37,9 @@ class Classifier:
             Dictionary representation of the classifier
         """
         return {
-            'model_type': self._model_type,
-            'parameters': self._parameters,
-            'trained': self._trained
+            'num_layers': self.num_layers,
+            'num_neurons': self.num_neurons,
+            'training_error': self.training_error,
+            'validation_error': self.validation_error
+            # Note: model is not serialized
         }

@@ -5,10 +5,16 @@ Author: Antonio Ciociola
 Classes:
     DevelopmentJsonIO: class to manage communication with other modules
 """
+import base64
+from io import BytesIO
 import queue
 import json
+import joblib
 import jsonschema
 import requests
+
+import logging
+import utility.colored_logging
 
 
 from flask_restful import Resource, Api
@@ -188,10 +194,21 @@ class DevelopmentJsonIO(Resource):
         endpoint = (f"http://{self._production_sys_ip}:"
                    f"{self._production_sys_port}/production/classifier")
         
+        buffer = BytesIO()
+        joblib.dump(classifier, buffer)
+
+        # Encode as Base64
+        model_bytes = buffer.getvalue()
+        model_base64 = base64.b64encode(model_bytes).decode("utf-8")
+
+
+
         message = {
-            'classifier': classifier,
+            'classifier': model_base64,
             'action': 'deploy'
         }
+
+        logging.info(message)
         
         try:
             response = requests.post(endpoint, json=message)
