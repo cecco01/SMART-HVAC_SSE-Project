@@ -1,30 +1,84 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "title": "Smart HVAC Learning Set",
+  "title": "Smart HVAC Learning Sets for Development System",
+  "description": "Formato compatibile con Development System: training_set, validation_set, test_set",
   "type": "object",
   "properties": {
-    "uuid": {
-      "type": "integer",
-      "minimum": 0
-    },
-    "sessions": {
-      "type": "array",
-      "items": {
-        "type": "object",
-        "properties": {
-          "phase": {
-            "type": "string",
-            "enum": ["Training", "Validation", "Test"]
-          },
-          "session": {
-            "$ref": "prepared_session_schema.json"
+    "training_set": {
+      "type": "object",
+      "required": ["features", "labels"],
+      "properties": {
+        "features": {
+          "type": "array",
+          "description": "Array di feature vectors, ogni vector ha 7 elementi numerici",
+          "items": {
+            "type": "array",
+            "minItems": 7,
+            "maxItems": 7,
+            "items": {
+              "type": "number"
+            }
           }
         },
-        "required": ["phase", "session"],
-        "additionalProperties": false
+        "labels": {
+          "type": "array",
+          "description": "Array di label (0=Off, 1=LowPower, 2=HighPower)",
+          "items": {
+            "type": "integer",
+            "enum": [0, 1, 2]
+          }
+        }
+      }
+    },
+    "validation_set": {
+      "type": "object",
+      "required": ["features", "labels"],
+      "properties": {
+        "features": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "minItems": 7,
+            "maxItems": 7,
+            "items": {
+              "type": "number"
+            }
+          }
+        },
+        "labels": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "enum": [0, 1, 2]
+          }
+        }
+      }
+    },
+    "test_set": {
+      "type": "object",
+      "required": ["features", "labels"],
+      "properties": {
+        "features": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "minItems": 7,
+            "maxItems": 7,
+            "items": {
+              "type": "number"
+            }
+          }
+        },
+        "labels": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "enum": [0, 1, 2]
+          }
+        }
       }
     }
   },
-  "required": ["uuid", "sessions"],
+  "required": ["training_set", "validation_set", "test_set"],
   "additionalProperties": false
 }

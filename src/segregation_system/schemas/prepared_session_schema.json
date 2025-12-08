@@ -1,16 +1,50 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "title": "Smart HVAC Segregation Prepared Session",
+  "title": "Smart HVAC Segregation Prepared Session (Internal Format)",
+  "description": "Formato interno dopo conversione da Preparation System",
   "type": "object",
   "properties": {
-    "meanGenPower":        { "type": "number" },
-    "solarShare":          { "type": "number" },
-    "deltaT_target":       { "type": "number" },
-    "deltaT_out":          { "type": "number" },
-    "numTargetTempChanges":{ "type": "integer", "minimum": 0 },
-    "timeOfDay":           { "type": "number" },
-    "daySeason":           { "type": "number" },
-    "label":               { "type": "integer", "enum": [0, 1, 2] }
+    "UUID": {
+      "type": "string",
+      "description": "Session unique identifier"
+    },
+    "meanGenPower": {
+      "type": "number",
+      "description": "Mean generated power (W)"
+    },
+    "solarShare": {
+      "type": "number",
+      "description": "Ratio of solar power to home power"
+    },
+    "deltaT_target": {
+      "type": "number",
+      "description": "Target temperature - room temperature (°C)"
+    },
+    "deltaT_out": {
+      "type": "number",
+      "description": "Outside temperature - room temperature (°C)"
+    },
+    "numTargetTempChanges": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Number of target temperature changes"
+    },
+    "timeOfDay": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1439,
+      "description": "Time of day in minutes from midnight (0-1439)"
+    },
+    "daySeason": {
+      "type": "number",
+      "enum": [0, 1, 2, 3],
+      "description": "Season: 0=spring, 1=summer, 2=autumn, 3=winter"
+    },
+    "label": {
+      "type": "integer",
+      "enum": [0, 1, 2],
+      "description": "HVAC state: 0=Off, 1=LowPower, 2=HighPower"
+    }
   },
   "required": [
     "meanGenPower",

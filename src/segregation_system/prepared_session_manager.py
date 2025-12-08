@@ -1,15 +1,12 @@
-# prepared_session_manager.py
+# prepared_session_manager.py (CORRETTO)
 
 from collections import Counter
 
 
 class PreparedSessionManager:
     """
-    Logic layer for Smart HVAC prepared sessions:
-    - check if enough sessions are collected
-    - compute balancing report
-    - compute coverage report
-    - auto-decisions when service_flag is True
+    Logic layer for Smart HVAC prepared sessions.
+    CORRETTO per gestire il formato interno convertito.
     """
 
     def __init__(self, storage, config):
@@ -17,6 +14,9 @@ class PreparedSessionManager:
         self.config = config
 
     def add_session(self, prepared_session):
+        """
+        Aggiunge una sessione già convertita nel formato interno.
+        """
         self.storage.store_prepared_session(prepared_session)
 
     def has_sufficient_sessions(self):
@@ -51,8 +51,7 @@ class PreparedSessionManager:
 
     def compute_coverage_report(self):
         """
-        Simple coverage: all three classes {0,1,2} appear at least once.
-        You can extend this to consider timeOfDay/daySeason bins if needed.
+        Verifica che tutte e 3 le classi {0,1,2} siano presenti.
         """
         sessions = self.storage.load_all_sessions()
         labels = {s["label"] for s in sessions}
