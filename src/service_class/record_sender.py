@@ -151,7 +151,7 @@ class RecordSender:
             try:
 
                 # Preparing the packet to send
-                print(record)
+                # print(record)
 
                 response = requests.post(url, json=record, timeout=None)
                 if response.status_code == 200:
