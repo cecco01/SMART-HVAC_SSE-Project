@@ -119,8 +119,6 @@ class JsonBasedIO:
                 converted["label"] = int(label)
             else:
                 converted["label"] = 0
-        else:
-            converted["label"] = 0  # Default se mancante
 
         return converted
 
