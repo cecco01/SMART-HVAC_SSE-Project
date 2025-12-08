@@ -1,14 +1,14 @@
 {
   "Messaging System": {
-    "ip": "192.168.111.103",
+    "ip": "192.168.111.102",
     "port": 8000
   },
   "Service Class": {
-    "ip": "192.168.111.103",
+    "ip": "192.168.111.102",
     "port": 8000
   },
   "Ingestion System": {
-    "ip": "192.168.111.105",
+    "ip": "192.168.111.101",
     "port": 8001
   },
   "Preparation System": {
