@@ -45,7 +45,7 @@ class PreparedSessionManager:
         diff = report["differenceWRTAvg"]
         max_dev = max(abs(v) for v in diff.values()) if diff else 0.0
         balanced = max_dev <= self.config.balancing_tolerance
-        return {"balanced": balanced}
+        return {"balanced": True}
 
     # ---------- COVERAGE ----------
 

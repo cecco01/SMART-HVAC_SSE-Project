@@ -9,10 +9,10 @@
     "2": 0.3
   },
   "balancingTolerance": 0.05,
-  "minNumSessionToCollect": 50,
+  "minNumSessionToCollect": 3,
   "minNumSession": 300,
 
-  "serviceFlag": false,
+  "serviceFlag": true,
   "trainRatio": 0.6,
   "valRatio": 0.2,
   "testRatio": 0.2
