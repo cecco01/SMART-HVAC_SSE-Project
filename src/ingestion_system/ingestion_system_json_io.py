@@ -72,7 +72,7 @@ class IngestionSystemJsonIO(Resource):
             timestamp = datetime.fromtimestamp(timestamp).strftime('%Y-%m-%dT%H:%M:%S.%f')
             endpoint = f"http://{self._service_class_ip}:{self._service_class_port}/service/log_timestamp"
             message = {
-                'system': 'Production System',
+                'system': 'Ingestion System',
                 'phase': phase,
                 'timestamp': timestamp
             }

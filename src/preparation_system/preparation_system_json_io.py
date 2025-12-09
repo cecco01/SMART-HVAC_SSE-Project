@@ -93,7 +93,7 @@ class PreparationSystemJsonIO(Resource):
             
             endpoint = f"http://{self._service_class_ip}:{self._service_class_port}/service/log_timestamp"
             message = {
-                'system': 'Production System',
+                'system': 'Preparation System',
                 'phase': phase,
                 'timestamp': timestamp
             }
