@@ -187,6 +187,12 @@ class RawSessionData:
         else:  # m in (12, 1, 2)
             season = 0
 
+        label_value = 0
+        if self.label == "LowPower":
+            label_value = 1
+        elif self.label == "HighPower":
+            label_value = 2
+
         # Return the PreparedSession with all features
         return PreparedSession(
             UUID=self.uuid,
@@ -197,5 +203,5 @@ class RawSessionData:
             n_target_temp_changes=n_changes,
             timeOfDay=time_of_day,
             daySeason=season,
-            label=self.label
+            label=label_value
         )

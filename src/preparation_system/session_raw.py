@@ -1,109 +1,130 @@
 # ------------------------------------------------------------
-# session_raw.py
+# raw_session.py
 # ------------------------------------------------------------
-# Questa classe rappresenta SESSION RAW del data model.
-#
-# È costruita partendo dal raw JSON ricevuto dal sistema precedente,
-# e contiene:
-#   - Parametri (threshold, evaluation, development)
-#   - Dati grezzi: sensors, relay, hvac, label
-#
-# Implementa i tre metodi principali richiesti dal sequence diagram:
-#   checkSamples()
-#   correctSamples()
-#   extractFeatures()
-#
-# Alla fine produce un oggetto PreparedSession.
+# This class represents a RAW SESSION from the Ingestion System.
+# It processes raw data through:
+#   1. Filling missing samples
+#   2. Correcting outliers
+#   3. Extracting features
+# 
+# And produces a PreparedSession object.
 # ------------------------------------------------------------
 
-from __future__ import annotations
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Any, Dict, List, Optional
 import statistics
 
-from .ingestion_config import IngestionConfig
-from .prepared_session import PreparedSession
+from prepared_session import PreparedSession
 
 
 @dataclass
-class SessionRaw:
-    UUID: str
-    threshold: int
-    evaluation: bool
-    development: bool
-
+class RawSessionData:
+    """Represents a raw session with all its data."""
+    
+    uuid: str
     sensors: List[Dict[str, Any]]
     relay: List[Dict[str, Any]]
-    hvac: List[Dict[str, Any]]
+    hvac: Dict[str, Any]  # Single object, not a list
     label: Optional[str] = None
 
     @staticmethod
-    def from_json(data: Dict[str, Any], cfg: IngestionConfig) -> "SessionRaw":
+    def from_json(data: Dict[str, Any]) -> "RawSessionData":
         """
-        Costruisce una SessionRaw dai dati grezzi (raw JSON) e dalla config.
-        Se nel JSON mancano threshold/evaluation/development → usa i valori di default.
+        Constructs a RawSessionData from the raw JSON received from Ingestion System.
+        Expected format matches the raw_session_schema.json
+        Note: sensor_record and relay_record have 'data' as arrays,
+              but hvac_record has 'data' as a single object.
         """
-        return SessionRaw(
-            UUID=str(data["UUID"]),
-            threshold=int(data.get("threshold", cfg.threshold)),
-            evaluation=bool(data.get("evaluation", cfg.evaluation)),
-            development=bool(data.get("development", cfg.development)),
-            sensors=list(data.get("sensors", [])),
-            relay=list(data.get("relay", [])),
-            hvac=list(data.get("hvac", [])),
-            label=data.get("label")
+        return RawSessionData(
+            uuid=str(data["uuid"]),
+            sensors=data.get("sensor_record", {}).get("data", []),
+            relay=data.get("relay_record", {}).get("data", []),
+            hvac=data.get("hvac_record", {}).get("data", {}),
+            label=data.get("label", {}).get("value")
         )
 
-    # ------------------------------------------------------------
-    # CHECK SAMPLES
-    # ------------------------------------------------------------
-    def checkSamples(self) -> bool:
-        """
-        Verifica che ci siano almeno 'threshold' campioni per ciascuna sorgente.
-        Se non è così → la sessione è considerata non valida.
-        """
-        return (
-            len(self.sensors) >= self.threshold and
-            len(self.relay)   >= self.threshold and
-            len(self.hvac)    >= self.threshold
-        )
 
     # ------------------------------------------------------------
-    # CORRECT SAMPLES
+    # FILL MISSING SAMPLES
     # ------------------------------------------------------------
-    def correctSamples(self) -> None:
+    def fill_missing_samples(self) -> None:
         """
-        Pulisce i dati:
-        - Rimuove i record con campi mancanti
-        - Ordina ogni lista di record per timestamp
+        Fills missing samples using forward-fill strategy.
+        For sensor and relay (which are lists), if a field is None/null, it uses the last valid value.
+        HVAC is a single object, so we don't need to fill it.
         """
+        def forward_fill(records: List[Dict[str, Any]], fields: List[str]) -> None:
+            """Forward-fill missing values in records for specified fields."""
+            for field in fields:
+                last_valid = None
+                for record in records:
+                    if field in record:
+                        if record[field] is not None:
+                            last_valid = record[field]
+                        elif last_valid is not None:
+                            record[field] = last_valid
+        
+        # Fill missing values in each source (only for arrays)
+        forward_fill(self.sensors, ["genPower", "roomTemp", "outTemp"])
+        forward_fill(self.relay, ["power_solar", "power_home"])
+        # HVAC is a single object, no filling needed
 
-        # Funzioni di validazione dei dati
-        def _valid_sensor(s):
-            return "timestamp" in s and all(k in s for k in ("genPower", "roomTemp", "outTemp"))
-
-        def _valid_relay(r):
-            return "timestamp" in r and all(k in r for k in ("power_solar", "power_home"))
-
-        def _valid_hvac(h):
-            return "timestamp" in h and all(k in h for k in ("powerConsumption", "status", "mode", "targetTemp"))
-
-        # Parsing timestamp
-        def _ts(item):
-            return datetime.fromisoformat(str(item["timestamp"]))
-
-        # Filtraggio + ordinamento
-        self.sensors = sorted([s for s in self.sensors if _valid_sensor(s)], key=_ts)
-        self.relay   = sorted([r for r in self.relay   if _valid_relay(r)],   key=_ts)
-        self.hvac    = sorted([h for h in self.hvac    if _valid_hvac(h)],    key=_ts)
+    # ------------------------------------------------------------
+    # CORRECT OUTLIERS
+    # ------------------------------------------------------------
+    def correct_outliers(self) -> None:
+        """
+        Corrects outliers using IQR (Interquartile Range) method.
+        Values outside [Q1 - 1.5*IQR, Q3 + 1.5*IQR] are replaced with the median.
+        Only applies to sensor and relay arrays. HVAC is a single value.
+        """
+        def correct_field_outliers(records: List[Dict[str, Any]], field: str) -> None:
+            """Correct outliers in a specific numeric field using IQR method."""
+            # Extract non-null numeric values
+            values = [float(r[field]) for r in records if r.get(field) is not None]
+            
+            if len(values) < 4:  # Need at least 4 values for meaningful IQR
+                return
+            
+            # Calculate Q1, Q3, and IQR
+            values_sorted = sorted(values)
+            n = len(values_sorted)
+            q1_idx = n // 4
+            q3_idx = 3 * n // 4
+            q1 = values_sorted[q1_idx]
+            q3 = values_sorted[q3_idx]
+            iqr = q3 - q1
+            
+            # Calculate bounds
+            lower_bound = q1 - 1.5 * iqr
+            upper_bound = q3 + 1.5 * iqr
+            
+            # Calculate median for replacement
+            median = statistics.median(values)
+            
+            # Replace outliers with median
+            for record in records:
+                if record.get(field) is not None:
+                    value = float(record[field])
+                    if value < lower_bound or value > upper_bound:
+                        record[field] = median
+        
+        # Correct outliers in numeric fields (only for arrays)
+        for field in ["genPower", "roomTemp", "outTemp"]:
+            correct_field_outliers(self.sensors, field)
+        
+        for field in ["power_solar", "power_home"]:
+            correct_field_outliers(self.relay, field)
+        
+        # HVAC is a single object, no outlier correction needed
 
     # ------------------------------------------------------------
     # FEATURE EXTRACTION
     # ------------------------------------------------------------
-    def extractFeatures(self, epsilon: float = 1e-6) -> PreparedSession:
+    def extract_features(self, epsilon: float = 1e-6) -> PreparedSession:
         """
-        Calcola le feature definite dal topic:
+        Calculates features defined in the specification:
           (a)  meanGenPower
           (b)  solarShare
           (c)  dT_target
@@ -111,46 +132,78 @@ class SessionRaw:
           (e)  n_target_temp_changes
           (f)  timeOfDay
           (g)  daySeason
+          
+        Returns:
+            PreparedSession: Object with extracted features
         """
+        
+        # Ensure we have data to work with
+        if not self.sensors or not self.relay or not self.hvac:
+            raise ValueError("Cannot extract features from empty data")
 
         # ---- (a) meanGenPower ----
-        gen_powers = [float(s["genPower"]) for s in self.sensors]
+        gen_powers = [float(s["genPower"]) for s in self.sensors if s.get("genPower") is not None]
         mean_gen_power = statistics.fmean(gen_powers) if gen_powers else 0.0
 
         # ---- (b) solarShare ----
-        power_solar = [float(r["power_solar"]) for r in self.relay]
-        power_home  = [float(r["power_home"])  for r in self.relay]
+        power_solar = [float(r["power_solar"]) for r in self.relay if r.get("power_solar") is not None]
+        power_home = [float(r["power_home"]) for r in self.relay if r.get("power_home") is not None]
         mean_solar = statistics.fmean(power_solar) if power_solar else 0.0
-        mean_home  = statistics.fmean(power_home)  if power_home  else 0.0
+        mean_home = statistics.fmean(power_home) if power_home else 0.0
 
         solar_share = mean_solar / (mean_home + epsilon)
 
-        # Ultimi campioni
+        # Last sensor sample and the single HVAC object
         last_sensor = self.sensors[-1]
-        last_hvac   = self.hvac[-1]
+        # hvac is already a single object, not a list
+        last_hvac = self.hvac
 
         # ---- (c) dT_target ----
-        dT_target = float(last_hvac["targetTemp"]) - float(last_sensor["roomTemp"])
+        target_temp = float(last_hvac.get("targetTemp", 0))
+        room_temp = float(last_sensor.get("roomTemp", 0))
+        dT_target = target_temp - room_temp
 
         # ---- (d) dT_out ----
-        dT_out = float(last_sensor["outTemp"]) - float(last_sensor["roomTemp"])
+        out_temp = float(last_sensor.get("outTemp", 0))
+        dT_out = out_temp - room_temp
 
         # ---- (e) n_target_temp_changes ----
-        target_temps = [float(h["targetTemp"]) for h in self.hvac]
+        # Since HVAC is a single object, we can't track changes
+        # This feature doesn't make sense with a single HVAC record
         n_changes = 0
-        if target_temps:
-            prev = target_temps[0]
-            for t in target_temps[1:]:
-                if t != prev:
-                    n_changes += 1
-                prev = t
 
         # ---- (f) timeOfDay ----
         last_ts = datetime.fromisoformat(str(last_hvac["timestamp"]))
-        time_of_day = last_ts.strftime("%H:%M")
+        time_of_day = last_ts.hour*60 + last_ts.minute
 
         # ---- (g) daySeason ----
         m = last_ts.month
-        if   m in (3, 4, 5):   season = "spring"
-        elif m in (6, 7, 8):   season = "summer"
-        elif m in (9, 10, 11): season = "autumn"
+        if m in (3, 4, 5):
+            season = 1
+        elif m in (6, 7, 8):
+            season = 2
+        elif m in (9, 10, 11):
+            season = 3
+        else:  # m in (12, 1, 2)
+            season = 0
+
+        if self.label == "Off":
+            label_value = 0
+        elif self.label == "LowPower":
+            label_value = 1
+        elif self.label == "HighPower":
+            label_value = 2
+
+
+        # Return the PreparedSession with all features
+        return PreparedSession(
+            UUID=self.uuid,
+            meanGenPower=mean_gen_power,
+            solarShare=solar_share,
+            dT_target=dT_target,
+            dT_out=dT_out,
+            n_target_temp_changes=n_changes,
+            timeOfDay=time_of_day,
+            daySeason=season,
+            label=label_value
+        )

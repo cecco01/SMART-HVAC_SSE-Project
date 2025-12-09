@@ -105,6 +105,7 @@ class PreparationSystemOrchestrator:
                 print(f"  - n_target_temp_changes: {prepared_session.n_target_temp_changes}")
                 print(f"  - timeOfDay: {prepared_session.timeOfDay}")
                 print(f"  - daySeason: {prepared_session.daySeason}")
+                print(f"  - label: {prepared_session.label}")
 
                 # Step 6: Send to appropriate system based on development_phase flag
                 if self.__config.development_phase:

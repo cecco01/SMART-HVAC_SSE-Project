@@ -163,8 +163,7 @@ class ProductionSystemIO:
             message = {
                 'uuid': label.get_uuid(),
                 'power_level': label.get_power_level(),
-                'expert': label.get_expert(),
-                'sender': 'classifier'
+                'expert': False
             }
             response = requests.post(endpoint, json=message, timeout=10)
             print(f"Label sent to {'evaluation' if to_eval_sys else 'client'}: {response.status_code}")
@@ -252,7 +251,7 @@ class ProductionSystemIO:
             json_schema = json.load(schema)
         jsonschema.validate(json_content, json_schema)
 
-    @app.route('/production/features', methods=['POST'])
+    @app.route('/ProductionSystem', methods=['POST'])
     def post_prepared_session():
         """
         Post function to handle prepared session messages.
@@ -265,13 +264,9 @@ class ProductionSystemIO:
             # Expect JSON message with prepared session
             message = request.get_json()
             
-            if message.get('content') == "prepared_session":
-                io_instance._validate_json(message, io_instance._prepared_session_schema_path)
-                io_instance._queue.put(('classify', message))
-                return {'answer': 'ok'}, 201
-
-            return {'answer': 'wrong_content'}, 403
-
+            io_instance._validate_json(message, io_instance._prepared_session_schema_path)
+            io_instance._queue.put(('classify', message))
+            return {'answer': 'ok'}, 201
         except (ValueError, jsonschema.exceptions.ValidationError) as e:
             print(f"Error processing request: {e}")
             return {'answer': 'error_invalid_json'}, 403
