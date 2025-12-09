@@ -13,6 +13,7 @@ import joblib
 import jsonschema
 import requests
 import time
+from datetime import datetime
 
 import logging
 import utility.colored_logging
@@ -226,6 +227,9 @@ class DevelopmentJsonIO(Resource):
             Type of message to be sent ("start", "end")
         """
         timestamp = time.time()
+        # Convert timestamp into ISO string format
+        timestamp = datetime.fromtimestamp(timestamp).strftime('%Y-%m-%dT%H:%M:%S.%f')
+            
         endpoint = ("http://" + self._service_class_ip + ":"
         + str(self._service_class_port)
         + "/service/log_timestamp")

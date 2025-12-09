@@ -4,6 +4,8 @@ import requests
 from flask import request, Flask
 import jsonschema
 from flask_restful import Resource, Api
+import time
+from datetime import datetime
 
 app = Flask(__name__)
 api = Api(app)
@@ -20,6 +22,9 @@ class PreparationSystemJsonIO(Resource):
     instance = None
 
     def __init__(self):
+        # Set global configuration (service class IP and port)
+        self._set_global_configuration()
+        
         # Paths to JSON schemas and a queue for raw sessions
         self.__raw_session_schema_path = "./schemas/raw_session_schema.json"
         self.__prepared_session_schema_path = "./schemas/prepared_session_schema.json"
@@ -81,7 +86,11 @@ class PreparationSystemJsonIO(Resource):
         - timestamp (float): The timestamp to be sent.
         - phase (str): The phase of the production system ('start' or 'end').
         """
+
         try:
+            # Convert timestamp into ISO string format
+            timestamp = datetime.fromtimestamp(timestamp).strftime('%Y-%m-%dT%H:%M:%S.%f')
+            
             endpoint = f"http://{self._service_class_ip}:{self._service_class_port}/service/log_timestamp"
             message = {
                 'system': 'Production System',

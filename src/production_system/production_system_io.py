@@ -15,6 +15,7 @@ import requests
 import sys
 import os
 import base64
+from datetime import datetime
 from flask import Flask, request
 from flask_restful import Resource, Api
 
@@ -179,6 +180,9 @@ class ProductionSystemIO:
         - phase (str): The phase of the production system ('start' or 'end').
         """
         try:
+            # Convert timestamp into ISO string format
+            timestamp = datetime.fromtimestamp(timestamp).strftime('%Y-%m-%dT%H:%M:%S.%f')
+            
             endpoint = f"http://{self._service_class_ip}:{self._service_class_port}/service/log_timestamp"
             message = {
                 'system': 'Production System',

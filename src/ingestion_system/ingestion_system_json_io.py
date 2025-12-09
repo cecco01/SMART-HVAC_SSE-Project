@@ -6,6 +6,7 @@ from flask import request, Flask
 import jsonschema
 from flask_restful import Resource, Api
 import time
+from datetime import datetime
 
 app = Flask(__name__)
 api = Api(app)
@@ -67,6 +68,8 @@ class IngestionSystemJsonIO(Resource):
         - phase (str): The phase of the production system ('start' or 'end').
         """
         try:
+            # Convert timestamp into ISO string format
+            timestamp = datetime.fromtimestamp(timestamp).strftime('%Y-%m-%dT%H:%M:%S.%f')
             endpoint = f"http://{self._service_class_ip}:{self._service_class_port}/service/log_timestamp"
             message = {
                 'system': 'Production System',
