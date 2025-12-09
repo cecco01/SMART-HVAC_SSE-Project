@@ -1,3 +1,4 @@
 {
-  "development_phase": true
+  "development_phase": true,
+  "service_flag": true
 }

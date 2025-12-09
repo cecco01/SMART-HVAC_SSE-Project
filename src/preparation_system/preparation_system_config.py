@@ -23,6 +23,9 @@ class PreparationSystemConfig:
 
         # Extract relevant parameters from the JSON data for Preparation System configuration
         self.development_phase = json_data.get('development_phase')
+
+        # Flag to indicate if Service Class communication is enabled
+        self.service_flag = json_data.get('service_flag')
         
         # Extract Preparation System configuration parameters from global configuration
         self.preparation_ip = global_config_data['Preparation System']['ip']

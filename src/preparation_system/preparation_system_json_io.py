@@ -54,6 +54,44 @@ class PreparationSystemJsonIO(Resource):
         except requests.RequestException as e:
             print(f"Error sending prepared session to {endpoint_name}: {e}")
 
+
+    def _set_global_configuration(self):
+        """
+        This private method is used to set the parameters related to
+        IPs and ports of the Service Class from the global configuration.
+        """
+        try:
+            with open("../global_configuration.json", 'r', encoding='utf_8') as configuration:
+                json_content = json.load(configuration)
+        except FileNotFoundError:
+            # Try loading the local configuration if the global one is not found
+            with open("../global_configuration_local.json", 'r', encoding='utf_8') as configuration:
+                json_content = json.load(configuration)
+        
+        # Extract Service Class configuration parameters
+        self._service_class_ip = json_content["Service Class"]["ip"]
+        self._service_class_port = json_content["Service Class"]["port"]
+
+
+    def send_timestamp(self, timestamp, phase):
+        """
+        Send a timestamp to the Service Class.
+
+        Parameters:
+        - timestamp (float): The timestamp to be sent.
+        - phase (str): The phase of the production system ('start' or 'end').
+        """
+        try:
+            endpoint = f"http://{self._service_class_ip}:{self._service_class_port}/service/log_timestamp"
+            message = {
+                'system': 'Production System',
+                'phase': phase,
+                'timestamp': timestamp
+            }
+            requests.post(endpoint, json=message, timeout=10)
+        except requests.exceptions.RequestException as e:
+            print(f"Error sending timestamp: {e}")
+
     def post(self):
         """
         Receive and process JSON data posted to /PreparationSystem endpoint.

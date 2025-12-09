@@ -11,6 +11,7 @@ It processes raw data through:
    or Production System (production phase)
 """
 
+import time
 from threading import Thread
 
 from preparation_system_config import PreparationSystemConfig
@@ -66,6 +67,12 @@ class PreparationSystemOrchestrator:
             # Wait for a raw session from the queue
             raw_session_json = self.__json_io.recv_raw_session()
             uuid = raw_session_json.get('uuid', 'UNKNOWN')
+            
+            if self.__config.service_flag:
+                print("Send 'Start' to Service Class")
+                self.__json_io.send_timestamp(time.time(), "start")
+
+            
             print(f"\n{'='*60}")
             print(f"RAW SESSION RECEIVED - UUID: {uuid}")
             print(f"{'='*60}")
@@ -127,6 +134,10 @@ class PreparationSystemOrchestrator:
                 print(f"{'='*60}\n")
                 import traceback
                 traceback.print_exc()
+            finally:
+                if self.__config.service_flag:
+                    print("Send 'End' to Service Class")
+                    self.__json_io.send_timestamp(time.time(), "end")
 
 
 if __name__ == '__main__':
