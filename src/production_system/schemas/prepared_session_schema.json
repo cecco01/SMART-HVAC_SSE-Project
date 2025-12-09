@@ -55,7 +55,7 @@
     },
     "daySeason": {
       "type": "integer",
-      "description": "Day season encoded as integer (e.g., 0: winter, 1: spring, 2: summer, 3: fall)",
+      "description": "Day season encoded as integer",
       "minimum": 0,
       "maximum": 3
     },

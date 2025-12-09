@@ -51,12 +51,8 @@ class ProductionSystemOrchestrator:
         self._service_flag = ConfigurationParameters.service_flag
 
         # Value to check the evaluation phase of the system
-        self._evaluation_phase = False
-        # Number of labels to be sent to the evaluation phase
-        self._label_to_both_systems = ConfigurationParameters.label_to_both_systems
-        # Number of session to be sent to the client only
-        self._label_only_to_client = ConfigurationParameters.label_only_to_client
-
+        self._evaluation_phase = ConfigurationParameters.evaluation_phase
+        
     def production(self):
         """
         Main function for the Production System.
@@ -84,12 +80,10 @@ class ProductionSystemOrchestrator:
                 ClassifierController.deploy(classifier)
                 print("Classifier deployed successfully")
                 
-                if self._service_flag:
-                    print("Send 'End' to Service Class")
-                    self._prod_sys_io.send_timestamp(time.time(), "end")
 
-                print("Send 'Start Production' signal to Messaging System")
-                self._prod_sys_io.send_start_prod_configuration()
+
+                #print("Send 'Start Production' signal to Messaging System")
+                #self._prod_sys_io.send_start_prod_configuration()
 
             # Classify signal received, prepared session received from the Preparation System
             elif result == "classify":
@@ -98,37 +92,19 @@ class ProductionSystemOrchestrator:
                 label = self._classifier_controller.classify(prepared_session)
                 print(f"Classification complete. Label: {label.get_power_level()}")
 
-                # If evaluation phase is true, the label is also sent to the Evaluation System
-                if self._evaluation_phase:
-                    print("Evaluation phase active - Label sent to Evaluation System")
-                    self._prod_sys_io.send_label_to_eval_sys(label)
-                
-                if self._service_flag:
-                    print("Send 'End' to Service Class")
-                    self._prod_sys_io.send_timestamp(time.time(), "end")
 
                 # The label is always sent to the Client
                 print("Label sent to Client")
-                self._prod_sys_io.send_label_to_client(label)
-
-                # Evaluation phase logic:
-                # We send labels to Client until we reach the number '_label_only_to_client'
-                # Then we send the number '_label_to_both_systems' to both Client and Evaluation System
+                self._prod_sys_io.send_label(label, to_eval_sys=False)
+                
+                # If evaluation phase is true, the label is also sent to the Evaluation System
                 if self._evaluation_phase:
-                    session_evaluated += 1
-                    print(f"Evaluation phase: {session_evaluated}/{self._label_to_both_systems} sessions evaluated")
-                    if session_evaluated == self._label_to_both_systems:
-                        session_evaluated = 0
-                        self._evaluation_phase = False
-                        print("Evaluation phase completed, switching to client-only mode")
-                else:
-                    session_sent += 1
-                    print(f"Client-only mode: {session_sent}/{self._label_only_to_client} sessions sent")
-                    if session_sent == self._label_only_to_client:
-                        session_evaluated = 0
-                        session_sent = 0
-                        self._evaluation_phase = True
-                        print("Starting evaluation phase")
+                    print("Evaluation phase active - Label sent to Evaluation System")
+                    self._prod_sys_io.send_label(label, to_eval_sys=True)
+            
+            if self._service_flag:
+                print("Send 'End' to Service Class")
+                self._prod_sys_io.send_timestamp(time.time(), "end")
 
 
 if __name__ == '__main__':
