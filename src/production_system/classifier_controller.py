@@ -11,6 +11,8 @@ import joblib
 import sys
 import os
 import io
+import numpy as np
+
 
 # Add parent directory to path to import from other systems
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -98,7 +100,6 @@ class ClassifierController:
             scaler = self._classifier['scaler']
             
             # Scale features using the scaler from development system
-            import numpy as np
             features_scaled = scaler.transform(np.array(features))
             
             # Predict label (0, 1, or 2 for Off, LowPower, HighPower)
@@ -114,46 +115,6 @@ class ClassifierController:
             expert=0
         )
         return label
-
-    @staticmethod
-    def _encode_time_of_day(time_str: str) -> int:
-        """
-        Encode time of day string to integer.
-        
-        Parameters:
-        - time_str (str): Time in format "HH:MM"
-        
-        Returns:
-        - int: Encoded value (0: morning, 1: afternoon, 2: evening, 3: night)
-        """
-        hour = int(time_str.split(':')[0])
-        if 6 <= hour < 12:
-            return 0  # morning
-        elif 12 <= hour < 18:
-            return 1  # afternoon
-        elif 18 <= hour < 22:
-            return 2  # evening
-        else:
-            return 3  # night
-
-    @staticmethod
-    def _encode_season(season: str) -> int:
-        """
-        Encode season string to integer.
-        
-        Parameters:
-        - season (str): Season name
-        
-        Returns:
-        - int: Encoded value (0: spring, 1: summer, 2: autumn, 3: winter)
-        """
-        season_map = {
-            'spring': 0,
-            'summer': 1,
-            'autumn': 2,
-            'winter': 3
-        }
-        return season_map.get(season.lower(), 0)
 
     @staticmethod
     def deploy(classifier_binary):
@@ -194,7 +155,7 @@ class ClassifierController:
         # Store the classifier in memory at class level
         ClassifierController._deployed_classifier = classifier
         
-        # Optional: Save to disk as backup
+        # Save to disk
         os.makedirs("model", exist_ok=True)
         with open("model/classifier.sav", "wb") as f:
             f.write(classifier_binary)

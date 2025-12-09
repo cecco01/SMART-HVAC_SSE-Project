@@ -155,7 +155,7 @@ class ProductionSystemIO:
         else:
             ip = self._service_class_ip
             port = self._service_class_port
-            endpoint = "/service/client"
+            endpoint = "/ClientSide"
 
         try:
             endpoint = f"http://{ip}:{port}{endpoint}"
