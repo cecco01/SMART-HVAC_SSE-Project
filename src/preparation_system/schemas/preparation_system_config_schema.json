@@ -5,7 +5,11 @@
     "development_phase": {
       "type": "boolean",
       "description": "If true, sends data to segregation system; if false, sends to production/classification system"
+    },
+    "service_flag": {
+      "type": "boolean",
+      "description": "If true, enables communication with Service Class"
     }
   },
-  "required": ["development_phase"]
+  "required": ["development_phase", "service_flag"]
 }

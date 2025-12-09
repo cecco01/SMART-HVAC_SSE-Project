@@ -15,6 +15,7 @@ import requests
 import sys
 import os
 import base64
+from datetime import datetime
 from flask import Flask, request
 from flask_restful import Resource, Api
 
@@ -98,7 +99,7 @@ class ProductionSystemIO:
 
         This function starts the Flask server to listen for incoming messages.
         """
-        app.run(host=self._prod_sys_ip, port=self._prod_sys_port, debug=False, threaded=True)
+        app.run(host='0.0.0.0', port=self._prod_sys_port, debug=False, threaded=True)
 
     @staticmethod
     def _receive_prepared_session(prepared_session_json):
@@ -140,15 +141,25 @@ class ProductionSystemIO:
         
         return None, None
 
-    def send_label_to_eval_sys(self, label: Label):
+    def send_label(self, label: Label, to_eval_sys=False):
         """
-        Send a label to the Evaluation System.
+        Send a label to client or evaluation system based on the flag.
 
         Parameters:
         - label (Label): The Label object to be sent.
+        - to_eval_sys (bool): Flag indicating whether to send to Evaluation System.
         """
+        if to_eval_sys:
+            ip = self._ev_sys_ip
+            port = self._ev_sys_port
+            endpoint = "/EvaluationSystem"
+        else:
+            ip = self._service_class_ip
+            port = self._service_class_port
+            endpoint = "/ClientSide"
+
         try:
-            endpoint = f"http://{self._ev_sys_ip}:{self._ev_sys_port}/EvaluationSystem"
+            endpoint = f"http://{ip}:{port}{endpoint}"
             message = {
                 'uuid': label.get_uuid(),
                 'power_level': label.get_power_level(),
@@ -156,29 +167,9 @@ class ProductionSystemIO:
                 'sender': 'classifier'
             }
             response = requests.post(endpoint, json=message, timeout=10)
-            print(f"Label sent to Evaluation System: {response.status_code}")
+            print(f"Label sent to {'evaluation' if to_eval_sys else 'client'}: {response.status_code}")
         except requests.exceptions.RequestException as e:
-            print(f"Error sending label to Evaluation System: {e}")
-
-    def send_label_to_client(self, label: Label):
-        """
-        Send a label to the Client.
-
-        Parameters:
-        - label (Label): The Label object to be sent.
-        """
-        try:
-            endpoint = f"http://{self._service_class_ip}:{self._service_class_port}/service/client"
-            message = {
-                'uuid': label.get_uuid(),
-                'power_level': label.get_power_level(),
-                'expert': label.get_expert(),
-                'sender': 'classifier'
-            }
-            response = requests.post(endpoint, json=message, timeout=10)
-            print(f"Label sent to Client: {response.status_code}")
-        except requests.exceptions.RequestException as e:
-            print(f"Error sending label to Client: {e}")
+            print(f"Error sending label to {'evaluation' if to_eval_sys else 'client'}: {e}")
 
     def send_timestamp(self, timestamp, phase):
         """
@@ -189,6 +180,9 @@ class ProductionSystemIO:
         - phase (str): The phase of the production system ('start' or 'end').
         """
         try:
+            # Convert timestamp into ISO string format
+            timestamp = datetime.fromtimestamp(timestamp).strftime('%Y-%m-%dT%H:%M:%S.%f')
+            
             endpoint = f"http://{self._service_class_ip}:{self._service_class_port}/service/log_timestamp"
             message = {
                 'system': 'Production System',
@@ -228,10 +222,7 @@ class ProductionSystemIO:
         Set global configuration parameters from the 'global_configuration.json' file.
         """
         # Try local configuration first, then fall back to global
-        global_path = "../global_configuration_local.json"
-        if not os.path.exists(global_path):
-            global_path = "../global_configuration.json"
-        
+        global_path = "../global_configuration.json"
         with open(global_path, 'r', encoding='utf-8') as configuration:
             json_content = json.load(configuration)
         self._validate_json(json_content, "../global_configuration_schema.json")

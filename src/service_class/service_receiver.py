@@ -2,6 +2,13 @@
 Author: Francesco Barcherini
 """
 
+import sys
+import os
+from pathlib import Path
+
+# Add parent directory to Python path to enable imports
+sys.path.insert(0, str(Path(__file__).parent.parent))
+
 import time
 import json
 import queue
@@ -124,10 +131,7 @@ class ServiceReceiver:
         @self.app.route('/ClientSide', methods=['POST'])
         def receive_label():
 
-            packet = request.get_json()
-
-            # Get the json label from the packet
-            json_label = packet
+            json_label = request.get_json()
 
             # Validate the label
             if self._validate_json(json_label, self.label_schema_path):

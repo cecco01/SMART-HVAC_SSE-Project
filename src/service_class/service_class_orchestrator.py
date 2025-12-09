@@ -2,6 +2,13 @@
 Author: Francesco Barcherini
 """
 
+import sys
+import os
+from pathlib import Path
+
+# Add parent directory to Python path to enable imports
+sys.path.insert(0, str(Path(__file__).parent.parent))
+
 import time
 
 from service_class.service_class_parameters import ServiceClassParameters
@@ -161,6 +168,9 @@ class ServiceClassOrchestrator:
             print("Invalid value for the phase parameter.")
             print("Please, choose between 'all_phases', 'development' or 'production'.")
             return
+
+        while True:
+            time.sleep(1)
 
         print("Service Class stopped.")
 

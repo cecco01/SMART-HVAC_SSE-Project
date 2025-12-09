@@ -6,6 +6,7 @@ from flask import request, Flask
 import jsonschema
 from flask_restful import Resource, Api
 import time
+from datetime import datetime
 
 app = Flask(__name__)
 api = Api(app)
@@ -16,6 +17,9 @@ class IngestionSystemJsonIO(Resource):
     instance = None
 
     def __init__(self):
+        # Set global configuration (service class IP and port)
+        self._set_global_configuration()
+        
         # Paths to JSON schemas and a queue for records
         self.__record_schema_path = "./schemas/record_schema.json"
         self.__raw_session_schema_path = "./schemas/raw_session_schema.json"
@@ -28,15 +32,53 @@ class IngestionSystemJsonIO(Resource):
             IngestionSystemJsonIO.instance = IngestionSystemJsonIO()
         return IngestionSystemJsonIO.instance
 
-    def send_raw_session(self, raw_session, ip, port) -> None:
+    def _set_global_configuration(self):
+        """
+        This private method is used to set the parameters related to
+        IPs and ports of the Service Class from the global configuration.
+        """
+        try:
+            with open("../global_configuration.json", 'r', encoding='utf_8') as configuration:
+                json_content = json.load(configuration)
+        except FileNotFoundError:
+            # Try loading the local configuration if the global one is not found
+            with open("../global_configuration_local.json", 'r', encoding='utf_8') as configuration:
+                json_content = json.load(configuration)
+        
+        # Extract Service Class configuration parameters
+        self._service_class_ip = json_content["Service Class"]["ip"]
+        self._service_class_port = json_content["Service Class"]["port"]
+
+    def send_raw_session(self, raw_session, ip, port, endpoint) -> None:
         # Send raw session data to Preparation System
-        endpoint = "http://" + ip + ":" + str(port) + "/PreparationSystem"
+        endpoint = "http://" + ip + ":" + str(port) + endpoint
         raw_session_json = raw_session.to_json()
         #print(raw_session_json)
         try:
             requests.post(endpoint, json=raw_session_json, timeout=10)
         except requests.RequestException as e:
             print(f"Error sending raw session: {e}")
+
+    def send_timestamp(self, timestamp, phase):
+        """
+        Send a timestamp to the Service Class.
+
+        Parameters:
+        - timestamp (float): The timestamp to be sent.
+        - phase (str): The phase of the production system ('start' or 'end').
+        """
+        try:
+            # Convert timestamp into ISO string format
+            timestamp = datetime.fromtimestamp(timestamp).strftime('%Y-%m-%dT%H:%M:%S.%f')
+            endpoint = f"http://{self._service_class_ip}:{self._service_class_port}/service/log_timestamp"
+            message = {
+                'system': 'Production System',
+                'phase': phase,
+                'timestamp': timestamp
+            }
+            requests.post(endpoint, json=message, timeout=10)
+        except requests.exceptions.RequestException as e:
+            print(f"Error sending timestamp: {e}")
 
     def post(self):
         # Receive and process JSON data posted to /send endpoint

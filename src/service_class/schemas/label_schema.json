@@ -1,18 +1,24 @@
 {
+  "$id": "https://example.com/person.schema.json",
+  "$schema": "http://json-schema.org/draft-07/schema#",
   "title": "Label",
   "type": "object",
   "required": [
     "uuid",
-    "movements"
+    "power_level",
+    "expert"
   ],
   "properties": {
     "uuid": {
       "type": "string",
       "format": "uuid"
     },
-    "movements": {
+    "power_level": {
       "type": "string",
-      "enum": ["move", "turnLeft", "turnRight"]
+      "enum": ["Off", "LowPower", "HighPower"]
+    },
+    "expert": {
+      "type": "boolean"
     }
   }
 }

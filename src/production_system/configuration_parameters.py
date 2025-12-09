@@ -28,9 +28,8 @@ class ConfigurationParameters:
     - label_only_to_client (int): Number of labels to send only to client.
     """
 
+    evaluation_phase = None
     service_flag = None
-    label_to_both_systems = None
-    label_only_to_client = None
 
     @staticmethod
     def get_config_param():
@@ -46,6 +45,5 @@ class ConfigurationParameters:
         prod_sys_io = ProductionSystemIO.get_instance()
         config = prod_sys_io.get_initial_configuration()
 
+        ConfigurationParameters.evaluation_phase = config['evaluation_phase']
         ConfigurationParameters.service_flag = config['service_flag']
-        ConfigurationParameters.label_to_both_systems = config['label_to_both_systems']
-        ConfigurationParameters.label_only_to_client = config['label_only_to_client']
