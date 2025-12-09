@@ -1,12 +1,13 @@
 venv/
 .idea/
-<<<<<<< Updated upstream
 __pycache__/
-=======
 
 # ignore .pyc files
 __pycache__/
 *.pyc
 
-src/6_production_system/Example*
->>>>>>> Stashed changes
+*ingestion_system.db
+*segregation.db
+*classifier.sav
+
+src/segregation_system/data/*

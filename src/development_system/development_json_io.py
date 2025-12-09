@@ -44,7 +44,7 @@ class DevelopmentJsonIO(Resource):
 
         self._config_path = "configuration/dev_config_params.json"
         self._config_schema_path = "schemas/dev_config_schema.json"
-        self._global_config_path = "../global_configuration_local.json"
+        self._global_config_path = "../global_configuration.json"
         self._global_config_schema = "../global_configuration_schema.json"
         self._classifier_decision_path = "data/classifier_decision.json"
         self._learning_set_schema_path = "schemas/learning_set_schema.json"

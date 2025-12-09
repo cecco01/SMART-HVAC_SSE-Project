@@ -2,6 +2,13 @@
 Author: Francesco Barcherini
 """
 
+import sys
+import os
+from pathlib import Path
+
+# Add parent directory to Python path to enable imports
+sys.path.insert(0, str(Path(__file__).parent.parent))
+
 import time
 import json
 import queue
