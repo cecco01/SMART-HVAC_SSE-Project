@@ -50,6 +50,11 @@ class RawSession:
         # Setter method to update the label of the RawSession
         self.__label = label
 
+    def to_list(self):
+        return [self.get_sensor_record(), self.get_relay_record(),
+                self.get_hvac_record(), self.get_label()
+                ]
+    
     def to_json(self):
         # Convert RawSession data to a JSON format
         json_data = {

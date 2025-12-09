@@ -28,9 +28,9 @@ class IngestionSystemJsonIO(Resource):
             IngestionSystemJsonIO.instance = IngestionSystemJsonIO()
         return IngestionSystemJsonIO.instance
 
-    def send_raw_session(self, raw_session, ip, port) -> None:
+    def send_raw_session(self, raw_session, ip, port, endpoint) -> None:
         # Send raw session data to Preparation System
-        endpoint = "http://" + ip + ":" + str(port) + "/PreparationSystem"
+        endpoint = "http://" + ip + ":" + str(port) + endpoint
         raw_session_json = raw_session.to_json()
         #print(raw_session_json)
         try:
