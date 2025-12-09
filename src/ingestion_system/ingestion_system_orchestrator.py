@@ -57,7 +57,7 @@ class IngestionSystemOrchestrator:
 
             if self.__ingestion_system_config.service_flag:
                 print("Send 'Start' to Service Class")
-                self._prod_sys_io.send_timestamp(time.time(), "start")
+                self.__ingestion_system_json_io.send_timestamp(time.time(), "start")
 
             uuid = str(json_record['uuid'])
 
@@ -73,7 +73,7 @@ class IngestionSystemOrchestrator:
             if received_records < self.__ingestion_system_config.minimum_records:
                 if self.__ingestion_system_config.service_flag:
                     print("Send 'End' to Service Class")
-                    self._prod_sys_io.send_timestamp(time.time(), "end insufficient")
+                    self.__ingestion_system_json_io.send_timestamp(time.time(), "end insufficient")
                 continue
 
             # CREATE RAW SESSION
@@ -92,7 +92,7 @@ class IngestionSystemOrchestrator:
                 print("RAW SESSION HAS TOO MANY MISSING RECORDS - SKIPPING")
                 if self.__ingestion_system_config.service_flag:
                     print("Send 'End' to Service Class")
-                    self._prod_sys_io.send_timestamp(time.time(), "end missing")
+                    self.__ingestion_system_json_io.send_timestamp(time.time(), "end missing")
 
                 continue
 
@@ -117,7 +117,7 @@ class IngestionSystemOrchestrator:
 
             if self.__ingestion_system_config.service_flag:
                 print("Send 'End' to Service Class")
-                self._prod_sys_io.send_timestamp(time.time(), "end")
+                self.__ingestion_system_json_io.send_timestamp(time.time(), "end")
 
 
 if __name__ == '__main__':
