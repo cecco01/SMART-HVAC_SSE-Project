@@ -162,6 +162,9 @@ class ServiceClassOrchestrator:
             print("Please, choose between 'all_phases', 'development' or 'production'.")
             return
 
+        while True:
+            time.sleep(1)
+
         print("Service Class stopped.")
 
 
