@@ -7,7 +7,7 @@ Classes:
 """
 import json
 
-from evaluation_system.evaluation_report import EvaluationReportModel
+from evaluation_system.evaluation_report_model import EvaluationReportModel
 
 
 class EvaluationReportView:
@@ -32,23 +32,6 @@ class EvaluationReportView:
         max_consecutive_errors = self.evaluation_report_model.get_max_consecutive_errors()
         report_counter = self.evaluation_report_model.get_report_counter()
         labels = self.evaluation_report_model.get_labels()
-
-        # generate an object with structure:
-        # {
-        #   "table": [
-        #       {
-        #           "uuid": <uuid>,
-        #           "expert_label": <expert_label>,
-        #           "classifier_label": <classifier_label>
-        #           "result": <correct=True/incorrect=False>
-        #       }],
-        #   "total_errors": <total_errors>,
-        #   "consecutive_errors": <consecutive_errors>,
-        #   "max_errors": <max_errors>,
-        #   "max_consecutive_errors": <max_consecutive_errors>
-        #   "threshold_errors_ok": <True/False>,
-        #   "threshold_consecutive_errors_ok": <True/False>
-        # }
 
         eval_report = {
             "table": [],

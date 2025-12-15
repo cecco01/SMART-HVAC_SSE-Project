@@ -4,25 +4,25 @@ parameter: NUM_SESSIONS = 100
 
 sensors.csv:
 parameters: N_GP = 8, N_TEMP = 8
-- uuid: unique ideintifier (increasing integer from 1 to NUM_SESSIONS)
+- uuid: unique identifier (increasing integer from 1 to NUM_SESSIONS)
 - genPower1 to genPowerN_GP: real from 0 to 1000, 30% chance of being 0
 - roomTemp1 to roomTempN_TEMP: real from 15 to 35
 - outTemp1 to outTempN_TEMP: real from -10 to 40 obtained as outTemp = roomTemp + random int from -10 to 10
 
 relay.csv:
 parameters: N_RELAY = 8
-- uuid: unique ideintifier (increasing integer from 1 to NUM_SESSIONS)
+- uuid: unique identifier (increasing integer from 1 to NUM_SESSIONS)
 - power_solar1 to power_solarN_RELAY: real from 0 to genPoweri in sensors.csv with same uuid, 50% chance of being 0
 - power_home1 to power_homeN_RELAY: if power_solari > 0 then power_solari, if power_solari == 0 then 50% chance 0 and 50% chance random real from 0 to 1000
 
 hvac.csv:
 parameters: N_HVAC = 8
-- uuid: unique ideintifier (increasing integer from 1 to NUM_SESSIONS)
+- uuid: unique identifier (increasing integer from 1 to NUM_SESSIONS)
 - targetTemp: real from 18 to 28
 - timestamp: increasing timestamp to cover all the 2024 year with NUM_SESSIONS samples
 
 labels.csv:
-- uuid: unique ideintifier (increasing integer from 1 to NUM_SESSIONS)
+- uuid: unique identifier (increasing integer from 1 to NUM_SESSIONS)
 - label: Off, LowPower, HighPower
 """
 
@@ -30,14 +30,15 @@ import csv
 import random
 from datetime import datetime, timedelta
 
-NUM_SESSIONS = 100
+NUM_SESSIONS = 10000
 N_GP = 8
 N_TEMP = 8
 N_RELAY = 8
 N_HVAC = 8
 
+
 def generate_sensors_csv(filename):
-    with open(filename, mode='w', newline='') as file:
+    with open(filename, mode='w', newline='', encoding='utf-8') as file:
         writer = csv.writer(file)
         header = ['uuid'] + [f'genPower{i+1}' for i in range(N_GP)] + [f'roomTemp{i+1}' for i in range(N_TEMP)] + [f'outTemp{i+1}' for i in range(N_TEMP)]
         writer.writerow(header)
@@ -49,8 +50,9 @@ def generate_sensors_csv(filename):
             row = [uuid] + gen_powers + room_temps + out_temps
             writer.writerow(row)
 
+
 def generate_relay_csv(filename, sensors_data):
-    with open(filename, mode='w', newline='') as file:
+    with open(filename, mode='w', newline='', encoding='utf-8') as file:
         writer = csv.writer(file)
         header = ['uuid'] + [f'power_solar{i+1}' for i in range(N_RELAY)] + [f'power_home{i+1}' for i in range(N_RELAY)]
         writer.writerow(header)
@@ -72,8 +74,9 @@ def generate_relay_csv(filename, sensors_data):
             row = [uuid] + power_solar + power_home
             writer.writerow(row)
 
+
 def generate_hvac_csv(filename):
-    with open(filename, mode='w', newline='') as file:
+    with open(filename, mode='w', newline='', encoding='utf-8') as file:
         writer = csv.writer(file)
         header = ['uuid', 'targetTemp', 'timestamp']
         writer.writerow(header)
@@ -108,6 +111,7 @@ def generate_labels_csv(filename):
             row = [uuid, label]
             writer.writerow(row)
 
+
 def main():
     sensors_filename = 'sensors.csv'
     relay_filename = 'relay.csv'
@@ -116,7 +120,7 @@ def main():
 
     generate_sensors_csv(sensors_filename)
 
-    with open(sensors_filename, mode='r') as file:
+    with open(sensors_filename, mode='r', encoding='utf-8') as file:
         reader = csv.reader(file)
         next(reader)  # Skip header
         sensors_data = list(reader)
@@ -124,6 +128,7 @@ def main():
     generate_relay_csv(relay_filename, sensors_data)
     generate_hvac_csv(hvac_filename)
     generate_labels_csv(labels_filename)
+
 
 if __name__ == '__main__':
     main()

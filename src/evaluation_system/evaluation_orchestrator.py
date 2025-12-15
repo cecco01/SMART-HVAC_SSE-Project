@@ -13,7 +13,7 @@ from threading import Thread
 
 from evaluation_system.configuration_parameters import ConfigurationParameters
 from evaluation_system.evaluation_json_io import EvaluationJsonIO
-from evaluation_system.evaluation_report import EvaluationReportModel
+from evaluation_system.evaluation_report_model import EvaluationReportModel
 from evaluation_system.evaluation_report_view import EvaluationReportView
 from evaluation_system.label_storage_controller import LabelsBufferController
 
