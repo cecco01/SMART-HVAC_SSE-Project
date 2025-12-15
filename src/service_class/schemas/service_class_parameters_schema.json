@@ -11,7 +11,7 @@
   "properties": {
     "phase": {
       "type": "string",
-      "enum": ["all_phases", "development", "production"]
+      "enum": ["all_phases", "development", "evaluation" ,  "production"]
     },
     "development_sessions": {
       "type": "integer",
