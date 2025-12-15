@@ -25,7 +25,7 @@ class ConfigurationParameters:
     SERVICE_PORT = None
 
     @staticmethod
-    def get_json(json_path, json_schema_path):
+    def _get_json(json_path, json_schema_path):
         """
         This method is used to get a json file and validate it with a schema
         :param
@@ -46,17 +46,17 @@ class ConfigurationParameters:
         return json_data
 
     @staticmethod
-    def initialize_config_params():
+    def load_parameters():
         """
         This method is used to initialize the configuration parameters. It's a static method
         and all the attributes initialized are static.
         """
         # Retrieve configuration parameters from json files
-        json_params = ConfigurationParameters.get_json(
+        json_params = ConfigurationParameters._get_json(
             "./configuration/eval_config_params.json",
             "./schemas/eval_config_schema.json"
         )
-        json_global_params = ConfigurationParameters.get_json(
+        json_global_params = ConfigurationParameters._get_json(
             "../global_configuration.json",
             "../global_configuration_schema.json"
         )

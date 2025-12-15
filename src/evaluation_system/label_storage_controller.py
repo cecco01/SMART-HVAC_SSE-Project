@@ -23,8 +23,9 @@ class LabelsBufferController:
             db_name: name of the db
         """
         self.db = DatabaseManager(db_name)
+        self._create_labels_table()
 
-    def create_labels_table(self):
+    def _create_labels_table(self):
         """
         This method is used to create the table containing the labels
         """
@@ -52,21 +53,6 @@ class LabelsBufferController:
         table = "labels"
         query = f"INSERT INTO {table} VALUES (\"{uuid}\", \"{power_level}\", {expert});"
         self.db.commit_query(query)
-
-    def remove_label(self, labels):
-        """
-        This method is used to remove a list of labels from the database
-        :param
-            labels: list of labels to be removed
-        """
-        table = "labels"
-        for label in labels:
-            uuid = label.get_uuid()
-            power_level = label.get_power_level()
-            expert = label.get_expert()
-            query = f"DELETE FROM {table} WHERE uuid=\"{uuid}\" " \
-                    f"AND power_level={power_level} AND expert={expert};"
-            self.db.commit_query(query)
 
     def delete_labels(self):
         """

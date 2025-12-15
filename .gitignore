@@ -13,3 +13,4 @@ __pycache__/
 src/segregation_system/data/*
 
 pyreverse
+*.error

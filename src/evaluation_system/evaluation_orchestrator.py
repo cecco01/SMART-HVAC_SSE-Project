@@ -30,12 +30,10 @@ class EvaluationOrchestrator:
         configuration parameters, the class attributes and creates the table of the db
         """
         # Initialize configuration parameter
-        ConfigurationParameters.initialize_config_params()
+        ConfigurationParameters.load_parameters()
         # get references to other classes
-        self.eval_sys_io = EvaluationJsonIO.get_instance()
+        self.eval_sys_io : EvaluationJsonIO = EvaluationJsonIO.get_instance()
         self.label_storage_controller = LabelsBufferController("label.db")
-        # Create the table if not exists
-        self.label_storage_controller.create_labels_table()
         self._service_flag = ConfigurationParameters.SERVICE_FLAG
         self._num_labels_classifier = 0
         self._num_labels_expert = 0

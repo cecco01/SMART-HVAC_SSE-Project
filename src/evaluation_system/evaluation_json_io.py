@@ -6,6 +6,7 @@ Classes:
     EvaluationJsonIO: class to manage communication with other modules
 """
 import queue
+import time
 import json
 import jsonschema
 import requests
@@ -24,7 +25,7 @@ class EvaluationJsonIO(Resource):
     other systems. It's a Flask server which expose a resource to receive labels. (It's
     implemented as a singleton class)
     """
-    instance = None
+    instance : 'EvaluationJsonIO' = None
 
     def __init__(self):
         """
@@ -34,10 +35,6 @@ class EvaluationJsonIO(Resource):
         self._set_global_configuration()
         self._label_queue = queue.Queue()
 
-        # self._config_path = "configuration/eval_config_params.json"
-        # self._config_schema_path = "schemas/eval_config_schema.json"
-        # self._global_config_path = "../global_configuration.json"
-        # self._global_config_schema = "../global_configuration_schema.json"
         self._classifier_decision_path = "data/classifier_decision.json"
         self._classifier_decision_schema_path = "schemas/decision_schema.json"
         self._restart_config_path = "../development_system/configuration/restart_configuration.json"
@@ -87,8 +84,12 @@ class EvaluationJsonIO(Resource):
         restart_config = {"action": "restart"}
         try:
             requests.post(endpoint, json=restart_config, timeout=None)
-        except Exception as e:
-            print("Error sending restart configuration to Messaging System:", e)
+        except requests.exceptions.RequestException as exc:
+            print("Error sending restart configuration to Messaging System:", exc)
+            log_file = open("data/log/log.error", "a", encoding='utf_8')
+            timestamp = time.strftime("%Y-%m-%d %H:%M:%S", time.localtime())
+            log_file.write(timestamp + " - Error sending restart configuration to Messaging System: " + str(exc) + "\n")
+            log_file.close()
 
     def get_evaluation_decision(self):
         """
@@ -128,7 +129,7 @@ class EvaluationJsonIO(Resource):
         self._msg_sys_ip = json_content["Messaging System"]["ip"]
         self._msg_sys_port = json_content["Messaging System"]["port"]
 
-    def put_label_into_queue(self, label):
+    def _put_label_into_queue(self, label):
         """
         This private method is used to insert a label into the queue
         :param
@@ -158,7 +159,7 @@ class EvaluationJsonIO(Resource):
         self._validate_json(json_content, self._label_schema_path)
         label = Label(json_content['uuid'], json_content['power_level'], json_content['expert'])
         # add the label received in the queue
-        EvaluationJsonIO.get_instance().put_label_into_queue(label)
+        self._put_label_into_queue(label)
         return 'OK', 201
 
 
