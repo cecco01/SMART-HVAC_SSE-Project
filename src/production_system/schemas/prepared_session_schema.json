@@ -3,7 +3,6 @@
   "title": "Prepared Session",
   "type": "object",
   "required": [
-    "content",
     "UUID",
     "meanGenPower",
     "solarShare",
@@ -14,11 +13,6 @@
     "daySeason"
   ],
   "properties": {
-    "content": {
-      "type": "string",
-      "enum": ["prepared_session"],
-      "description": "Message content type identifier"
-    },
     "UUID": {
       "type": "string",
       "format": "uuid",

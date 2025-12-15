@@ -90,23 +90,6 @@ class EvaluationJsonIO(Resource):
         except Exception as e:
             print("Error sending restart configuration to Messaging System:", e)
 
-    # def recv_config_params(self):
-    #     """
-    #     This method is used to simulate the reception of the configuration parameters.
-    #     It reads from the configuration file the values
-    #     :return:
-    #         A tuple composed of: the parameters to initialize the parameters of the
-    #         evaluation system, the parameters used to initialize ips and
-    #         ports of the other system
-    #     """
-    #     with open(self._config_path, 'r', encoding='utf_8') as config_params:
-    #         json_content = json.load(config_params)
-    #     self._validate_json(json_content, self._config_schema_path)
-    #     with open(self._global_config_path, 'r', encoding='utf_8') as global_config_params:
-    #         global_json_content = json.load(global_config_params)
-    #     self._validate_json(global_json_content, self._global_config_schema)
-    #     return json_content, global_json_content
-
     def get_evaluation_decision(self):
         """
         This method is used to obtain the decision of the human about the goodness
