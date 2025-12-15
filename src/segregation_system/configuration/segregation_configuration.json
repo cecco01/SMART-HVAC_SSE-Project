@@ -9,7 +9,7 @@
     "2": 0.3
   },
   "balancingTolerance": 0.05,
-  "minNumSessionToCollect": 3,
+  "minNumSessionToCollect": 50,
   "minNumSession": 300,
 
   "serviceFlag": true,

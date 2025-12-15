@@ -56,12 +56,15 @@ class CoverageReportRadarPlotView:
         for cls, lab, val in zip(classes, labels, values):
             print(f"   - Classe {cls} ({lab}): {val}")
 
-        # Radar plot: chiudo il poligono
-        labels += [labels[0]]
-        values += [values[0]]
+        # Numero di variabili
+        N = len(labels)
 
-        angles = [n / float(len(labels) - 1) * 2.0 * math.pi for n in range(len(labels))]
-        angles += [angles[0]]
+        # Angoli per ciascun asse
+        angles = [n / float(N) * 2.0 * math.pi for n in range(N)]
+
+        # Chiudo il poligono ripetendo il primo punto
+        angles += angles[:1]
+        values += values[:1]
 
         # Creazione grafico
         print("[COVERAGE_VIEW] Sto creando il radar plot...")

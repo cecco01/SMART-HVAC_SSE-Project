@@ -12,6 +12,9 @@ from flask_restful import Api, Resource
 from segregation_system_configuration import SegregationSystemConfiguration
 from json_based_io import JsonBasedIO
 
+import time
+from datetime import datetime
+
 # -----------------------------------------------------------------------------
 # Flask app & API (condivisi)
 # -----------------------------------------------------------------------------
@@ -178,6 +181,26 @@ class SegregationSystemJsonIO:
             print(f"[JSON_IO] Messaging System response status = {response.status_code}")
         except Exception as e:
             print(f"[JSON_IO] ERRORE nell'invio al Messaging System: {e}")
+    
+     def send_timestamp(self, timestamp: float, phase: str) -> None:
+        """
+        Send a timestamp to the Service Class.
+
+        Parameters:
+        - timestamp (float): The timestamp to be sent.
+        - phase (str): The phase of the production system ('start' or 'end').
+        """
+        try:
+            timestamp = datetime.fromtimestamp(timestamp).strftime('%Y-%m-%dT%H:%M:%S.%f')
+            endpoint = f"http://{self._config.service_class_ip}:{self._config.service_class_port}/service/log_timestamp"
+            message = {
+                'system': 'Segregation System',
+                'phase': phase,
+                'timestamp': timestamp
+            }
+            requests.post(endpoint, json=message, timeout=10)
+        except requests.exceptions.RequestException as e:
+            print(f"[JSON_IO] Error sending timestamp: {e}")
 
     # -------------------------------------------------------------------------
     # Listener Flask
