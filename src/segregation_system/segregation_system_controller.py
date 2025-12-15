@@ -71,11 +71,11 @@ class SegregationSystemController:
             print("[CONTROLLER] ATTENZIONE: recv_prepared_session() ha restituito None. Esco dal ciclo.")
             return
 
-         if self.config.service_flag:
+        if self.config.service_flag:
             print("[CONTROLLER] Send 'Start' to Service Class")
             self.io.send_timestamp(time.time(), "start")
 
-         try:
+        try:
             uuid = new_session.get("UUID", "UNKNOWN")
             print(f"[CONTROLLER] Ho ricevuto una prepared session. UUID = {uuid}")
             print("[CONTROLLER] Aggiungo la sessione allo storage...")

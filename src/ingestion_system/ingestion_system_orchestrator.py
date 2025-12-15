@@ -50,13 +50,15 @@ class IngestionSystemOrchestrator:
         listener.daemon = True
         listener.start()
 
+        raw_sessions = 0
         while True:
+            
             # Waiting for receiving a record
             json_record = self.__ingestion_system_json_io.recv_record()
-            print(f"RECORD RECEIVED: {json_record['source']} - UUID: {json_record['uuid']}")
+            # print(f"RECORD RECEIVED: {json_record['source']} - UUID: {json_record['uuid']}")
 
             if self.__ingestion_system_config.service_flag:
-                print("Send 'Start' to Service Class")
+                # print("Send 'Start' to Service Class")
                 self.__ingestion_system_json_io.send_timestamp(time.time(), "start")
 
             uuid = str(json_record['uuid'])
@@ -67,18 +69,19 @@ class IngestionSystemOrchestrator:
             
             received_records = self.__record_storage.save_record(uuid, source, value)
             
-            print("RECORD STORED")
+            # print("RECORD STORED")
 
             # IF INSUFFICIENT RECORDS
             if received_records < self.__ingestion_system_config.minimum_records:
                 if self.__ingestion_system_config.service_flag:
-                    print("Send 'End' to Service Class")
+                    # print("Send 'End' to Service Class")
                     self.__ingestion_system_json_io.send_timestamp(time.time(), "end insufficient")
                 continue
 
             # CREATE RAW SESSION
             raw_session = self.__record_storage.get_raw_session(uuid)
-            print("RAW SESSION CREATED")
+            raw_sessions += 1
+            print(f"{raw_sessions}: RAW SESSION CREATED")
 
             # REMOVE RECORDS
             self.__record_storage.remove_records(raw_session.get_uuid())
@@ -91,12 +94,12 @@ class IngestionSystemOrchestrator:
             if missing > self.__ingestion_system_config.missing_samples_threshold:
                 print("RAW SESSION HAS TOO MANY MISSING RECORDS - SKIPPING")
                 if self.__ingestion_system_config.service_flag:
-                    print("Send 'End' to Service Class")
+                    # print("Send 'End' to Service Class")
                     self.__ingestion_system_json_io.send_timestamp(time.time(), "end missing")
 
                 continue
 
-            print("RAW SESSION READY")
+            # print("RAW SESSION READY")
             # IF EVALUATION PHASE
             if self.__ingestion_system_config.evaluation_phase:
                 self.__ingestion_system_json_io.send_raw_session(
@@ -106,7 +109,7 @@ class IngestionSystemOrchestrator:
                     "/EvaluationSystem")
                 print("RAW SESSION SENT TO EVALUATION SYSTEM")
 
-            print("RAW SESSION READY")
+            # print("RAW SESSION READY")
             # SEND RAW SESSION
             self.__ingestion_system_json_io.send_raw_session(
                 raw_session,
@@ -116,7 +119,7 @@ class IngestionSystemOrchestrator:
             print("RAW SESSION SENT TO PREPARATION SYSTEM")
 
             if self.__ingestion_system_config.service_flag:
-                print("Send 'End' to Service Class")
+                # print("Send 'End' to Service Class")
                 self.__ingestion_system_json_io.send_timestamp(time.time(), "end")
 
 

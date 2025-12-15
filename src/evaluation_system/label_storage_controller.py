@@ -5,6 +5,8 @@ Author: Francesco Barcherini
 Classes:
     LabelsBufferController: class which is used to handle the storage of labels
 """
+from typing import List, Tuple
+
 from database.database_manager import DatabaseManager
 from evaluation_system.label import Label
 from evaluation_system.configuration_parameters import ConfigurationParameters
@@ -40,7 +42,7 @@ class LabelsBufferController:
 
         self.db.commit_query(query)
 
-    def store_label(self, label):
+    def store_label(self, label: Label):
         """
         This method is used to store an object corresponding to a label in the database
         :param
@@ -64,7 +66,7 @@ class LabelsBufferController:
 
     # function used to get, ordered by uuid, a number of labels to generate
     # the evaluation report
-    def get_stored_labels(self, num_labels = -1):
+    def get_stored_labels(self, num_labels: int = -1) -> List[Tuple[Label, Label]]:
         """
         This method is used to apply a select query to get an ordered list of labels
         :param
@@ -91,7 +93,7 @@ class LabelsBufferController:
             labels.append((classifier_label, expert_label))
         return labels
 
-    def get_num_labels(self):
+    def _get_num_labels(self) -> int:
         """
         This method is used to get the number of classifier labels stored in the database
         :return:
@@ -109,14 +111,14 @@ class LabelsBufferController:
         num_labels = row[0]
         return num_labels
 
-    def labels_sufficient(self):
+    def labels_sufficient(self) -> bool:
         """
         This method is used to check if the number of labels stored is sufficient to
         generate the evaluation report
         :return:
             sufficient: boolean value indicating if the number of labels is sufficient
         """
-        num_labels = self.get_num_labels()
+        num_labels = self._get_num_labels()
         required_labels = ConfigurationParameters.MIN_LABELS
         sufficient = num_labels >= required_labels
         return sufficient

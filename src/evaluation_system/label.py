@@ -25,49 +25,49 @@ class Label:
         self._power_level = power_level
         self._expert = expert
 
-    def get_uuid(self):
+    def get_uuid(self) -> str:
         """
         :return:
             _uuid: identifier of the label
         """
         return self._uuid
 
-    def get_power_level(self):
+    def get_power_level(self) -> int:
         """
         :return:
             _power_level: classification of the label (as Off, LowPower or HighPower)
         """
         return self._power_level
 
-    def get_expert(self):
+    def get_expert(self) -> bool:
         """
         :return:
             _expert: classifier labels (False) or expert labels (True)
         """
         return self._expert
 
-    def set_uuid(self, new_uuid):
+    def set_uuid(self, new_uuid: str):
         """
         :param
             new_uuid: uuid to be set
         """
         self._uuid = new_uuid
 
-    def set_power_level(self, new_power_level):
+    def set_power_level(self, new_power_level: int):
         """
         :param
             new_power_level: classification of the label to be set
         """
         self._power_level = new_power_level
 
-    def set_expert(self, new_expert):
+    def set_expert(self, new_expert: bool):
         """
         :param
             new_expert: label type to be set (expert or classifier)
         """
         self._expert = new_expert
 
-    def to_dict(self):
+    def to_dict(self) -> dict:
         """
         :return:
             dictionary representation of the label

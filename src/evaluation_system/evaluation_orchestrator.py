@@ -30,15 +30,16 @@ class EvaluationOrchestrator:
         configuration parameters, the class attributes and creates the table of the db
         """
         # Initialize configuration parameter
-        ConfigurationParameters.load_parameters()
-        # get references to other classes
-        self.eval_sys_io : EvaluationJsonIO = EvaluationJsonIO.get_instance()
-        self.label_storage_controller = LabelsBufferController("label.db")
-        self._service_flag = ConfigurationParameters.SERVICE_FLAG
+        self._eval_config = ConfigurationParameters()
+        self._eval_config.load_parameters()
+        # get reference to other classes
+        self._eval_sys_io = EvaluationJsonIO()
+        self._label_storage_controller = LabelsBufferController("label.db")
+        self._service_flag = self._eval_config.SERVICE_FLAG
         self._num_labels_classifier = 0
         self._num_labels_expert = 0
-        self.eval_report_view = None
-        self.eval_report_model = EvaluationReportModel()
+        self._eval_report_view = None
+        self._eval_report_model = EvaluationReportModel()
 
     def evaluate_classifier(self):
         """
@@ -49,9 +50,9 @@ class EvaluationOrchestrator:
         :return:
         """
         # starting the flask server as a thread
-        listener = Thread(target=self.eval_sys_io.listener,
-                          args=(ConfigurationParameters.EVALUATION_IP,
-                                ConfigurationParameters.EVALUATION_PORT),
+        listener = Thread(target=self._eval_sys_io.listener,
+                          args=(self._eval_config.EVALUATION_IP,
+                                self._eval_config.EVALUATION_PORT),
                           daemon=True)
         listener.start()
         print("Evaluation system started")
@@ -68,34 +69,34 @@ class EvaluationOrchestrator:
                 self._num_labels_expert = 0
                 while True:
                     # wait until we have a sufficient number of labels
-                    label = self.eval_sys_io.recv_label()
+                    label = self._eval_sys_io.recv_label()
                     if self._service_flag:
-                        self.eval_sys_io.send_timestamp(time.time(), "start recv_label")
+                        self._eval_sys_io.send_timestamp(time.time(), "start recv_label")
                     # store the received label in a db
-                    self.label_storage_controller.store_label(label)
+                    self._label_storage_controller.store_label(label)
                     print("label stored: " + str(label.to_dict()))
                     # increments the received label counter (depending on the label_type)
                     self._inc_num_labels(label)
                     # if the number of label if sufficient let's generate the evaluation report
-                    if self.label_storage_controller.labels_sufficient():
+                    if self._label_storage_controller.labels_sufficient():
                         print("sufficient labels")
                         break
                     if self._service_flag:
-                        self.eval_sys_io.send_timestamp(time.time(), "end no_sufficient_labels")
+                        self._eval_sys_io.send_timestamp(time.time(), "end no_sufficient_labels")
 
                 # get all the labels previously stored
-                labels = self.label_storage_controller.get_stored_labels()
+                labels = self._label_storage_controller.get_stored_labels()
 
                 # generate the evaluation report
-                self.eval_report_model.create_report(labels)
+                self._eval_report_model.create_report(labels)
 
                 # remove stored labels
-                self.label_storage_controller.delete_labels()
+                self._label_storage_controller.delete_labels()
                 print("labels removed")
 
                 # show the evaluation report to the human
-                self.eval_report_view = EvaluationReportView(self.eval_report_model)
-                self.eval_report_view.show_report()
+                self._eval_report_view = EvaluationReportView(self._eval_report_model)
+                self._eval_report_view.show_report()
 
                 if not self._service_flag:
                     return
@@ -105,16 +106,16 @@ class EvaluationOrchestrator:
                 if good:  # 20%
                     # classifier is good (both thresholds are satisfied)
                     print("Good classifier")
-                    self.eval_sys_io.send_timestamp(time.time(), "end good")
+                    self._eval_sys_io.send_timestamp(time.time(), "end good")
                 else:  # 80%
                     # classifier is not good (one of the two threshold is not satisfied)
                     print("Bad classifier")
-                    self.eval_sys_io.send_timestamp(time.time(), "end bad")
-                    self.eval_sys_io.send_restart_configuration()
+                    self._eval_sys_io.send_timestamp(time.time(), "end bad")
+                    self._eval_sys_io.send_restart_configuration()
                     print("restart configuration sent")
             elif stop_and_go["step"] == "classifier_evaluated":
                 # human task: evaluate classifier
-                decision = self.eval_sys_io.get_evaluation_decision()
+                decision = self._eval_sys_io.get_evaluation_decision()
                 if decision == "bad":
                     # the human decided the classifier is bad
                     print("Bad classifier")
@@ -122,7 +123,7 @@ class EvaluationOrchestrator:
                     stop_and_go["step"] = "before_evaluation"
                     with open("data/stop&go.json", 'w', encoding='utf_8') as stop_and_go_file:
                         json.dump({"step": "before_evaluation"}, stop_and_go_file)
-                    self.eval_sys_io.send_restart_configuration()
+                    self._eval_sys_io.send_restart_configuration()
                     print("restart configuration sent")
                 elif decision == "good":
                     # the human decided the classifier is good

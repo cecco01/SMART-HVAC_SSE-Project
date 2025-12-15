@@ -1,0 +1,57 @@
+shape: sequence_diagram
+
+data_analyst: Data Analyst {shape: person}
+eval_sys_orch: EvaluationSystemOrchestrator
+config_params: ConfigurationParameters
+labels_buffer_ctrl: LabelsBufferController
+eval_report_model: EvaluationReportModel
+eval_report_view: EvaluationReportView
+eval_json_io: EvaluationJsonIO
+
+opt: {
+  data_analyst.a."Setting of min_labels,\nmax_errors and\n max_consecutive_errors"
+  data_analyst.a -> config_params.a: Set Parameters
+}
+
+data_analyst.a -> eval_sys_orch.b: 1: evaluate_classifier()
+eval_sys_orch.b -> config_params.a: 1.1: load_parameters()
+config_params.a -> eval_sys_orch.b: 1.2: parameters {style.stroke-dash: 5}
+
+
+eval_json_io.a -> eval_sys_orch.b: 2: recv_label()
+eval_sys_orch.b -> labels_buffer_ctrl.a: 2.1: store_label()
+eval_sys_orch.b -> labels_buffer_ctrl.a: 2.2.1: labels_sufficient()
+labels_buffer_ctrl.a -> eval_sys_orch.b: 2.2.2: True/False {style.stroke-dash: 5}
+
+alt: {
+    \[labels_sufficient() == False\]: {
+        eval_sys_orch.b -> data_analyst.a: LABELS STORED
+    }
+    \[labels_sufficient() == True\]: {
+        eval_sys_orch.b -> labels_buffer_ctrl.d: 3: get_stored_labels()
+        labels_buffer_ctrl.d -> eval_sys_orch.b: 3.1: labels {style.stroke-dash: 5}
+
+        eval_sys_orch.b -> eval_report_model.a: 4: create_report()
+        eval_report_model.a -> eval_sys_orch.b: 4.1: evaluationReport {style.stroke-dash: 5}
+
+        eval_sys_orch.b -> labels_buffer_ctrl.e: 5: delete_labels()
+
+        eval_sys_orch.b -> eval_report_view.a: 6: show_report()
+        eval_report_view.a -> data_analyst.a: 6.1: Report {style.stroke-dash: 5}
+
+        data_analyst.a."Analysis of the report\n and of the number of \n(consecutive) errors compared\n to the thresholds"
+
+        eval_sys_orch.a -> eval_json_io.c: 7: get_evaluation_decision()
+        eval_json_io.c -> eval_sys_orch.a: 7.1: evaluationDecision {style.stroke-dash: 5}
+
+        alt2: {
+            label: alt
+            \[BAD classifier\]: {
+                eval_sys_orch.c -> eval_json_io.b: 7.2: send_restart_configuration()
+            }
+            \[GOOD classifier\]: {
+                eval_sys_orch.c -> data_analyst.a: RETURN CONTROL
+            }
+        }
+    }
+}

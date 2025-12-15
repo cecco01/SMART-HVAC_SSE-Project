@@ -70,11 +70,12 @@ class IngestionSystemJsonIO(Resource):
             }
         else:
             raw_session_json = raw_session.to_json()
-        print(endpoint, raw_session_json)
+        #print(endpoint, raw_session_json)
         try:
             requests.post(url, json=raw_session_json, timeout=10)
         except requests.RequestException as e:
-            print(f"Error sending raw session: {e}")
+            #print(f"Error sending raw session: {e}")
+            print("")
 
     def send_timestamp(self, timestamp, phase):
         """
@@ -95,7 +96,8 @@ class IngestionSystemJsonIO(Resource):
             }
             requests.post(endpoint, json=message, timeout=10)
         except requests.exceptions.RequestException as e:
-            print(f"Error sending timestamp: {e}")
+            #print(f"Error sending timestamp: {e}")
+            print("")
 
     def post(self):
         # Receive and process JSON data posted to /send endpoint

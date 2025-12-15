@@ -13,16 +13,16 @@ class ConfigurationParameters:
     """
     This class is used to represent the configuration parameters of the Evaluation System.
     """
-    MAX_CONSECUTIVE_ERRORS = None
-    MAX_ERRORS = None
-    MIN_LABELS = None
-    SERVICE_FLAG = None
-    EVALUATION_IP = None
-    EVALUATION_PORT = None
-    MESSAGING_IP = None
-    MESSAGING_PORT = None
-    SERVICE_IP = None
-    SERVICE_PORT = None
+    MAX_CONSECUTIVE_ERRORS : int = -1
+    MAX_ERRORS : int = -1
+    MIN_LABELS : int = -1
+    SERVICE_FLAG: bool = False
+    EVALUATION_IP: str = ""
+    EVALUATION_PORT: int = -1
+    MESSAGING_IP: str = ""
+    MESSAGING_PORT: int = -1
+    SERVICE_IP: str = ""
+    SERVICE_PORT: int = -1
 
     @staticmethod
     def _get_json(json_path, json_schema_path):

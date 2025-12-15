@@ -20,18 +20,18 @@ class EvaluationReportView:
         :param
             evaluation_report_model: reference to the evaluation report model
         """
-        self.evaluation_report_model = evaluation_report_model
+        self._evaluation_report_model = evaluation_report_model
 
     def show_report(self):
         """
         Method used to display the evaluation report
         """
-        total_errors = self.evaluation_report_model.get_total_errors()
-        consecutive_errors = self.evaluation_report_model.get_consecutive_errors()
-        max_errors = self.evaluation_report_model.get_max_errors()
-        max_consecutive_errors = self.evaluation_report_model.get_max_consecutive_errors()
-        report_counter = self.evaluation_report_model.get_report_counter()
-        labels = self.evaluation_report_model.get_labels()
+        total_errors = self._evaluation_report_model.get_total_errors()
+        consecutive_errors = self._evaluation_report_model.get_consecutive_errors()
+        max_errors = self._evaluation_report_model.get_max_errors()
+        max_consecutive_errors = self._evaluation_report_model.get_max_consecutive_errors()
+        report_counter = self._evaluation_report_model.get_report_counter()
+        labels = self._evaluation_report_model.get_labels()
 
         eval_report = {
             "table": [],

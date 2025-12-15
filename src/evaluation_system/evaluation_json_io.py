@@ -25,7 +25,6 @@ class EvaluationJsonIO(Resource):
     other systems. It's a Flask server which expose a resource to receive labels. (It's
     implemented as a singleton class)
     """
-    instance : 'EvaluationJsonIO' = None
 
     def __init__(self):
         """
@@ -40,19 +39,7 @@ class EvaluationJsonIO(Resource):
         self._restart_config_path = "../development_system/configuration/restart_configuration.json"
         self._label_schema_path = "schemas/label_schema.json"
 
-    @staticmethod
-    def get_instance():
-        """
-        This method is responsible for getting the singleton instance of the EvaluationJsonIO class
-        :return:
-            EvaluationJsonIO.instance
-        """
-        if EvaluationJsonIO.instance is None:
-            EvaluationJsonIO.instance = EvaluationJsonIO()
-
-        return EvaluationJsonIO.instance
-
-    def recv_label(self):
+    def recv_label(self) -> Label:
         """
         This method is used to get a label previously saved in the queue
         :return:
@@ -60,7 +47,7 @@ class EvaluationJsonIO(Resource):
         """
         return self._label_queue.get(block=True)
 
-    def send_timestamp(self, timestamp, phase): # For testing purposes
+    def send_timestamp(self, timestamp: time.time, phase: str): # For testing purposes
         """
         This method is used to send a timestamp to the service class
         :param timestamp:
@@ -91,7 +78,7 @@ class EvaluationJsonIO(Resource):
             log_file.write(timestamp + " - Error sending restart configuration to Messaging System: " + str(exc) + "\n")
             log_file.close()
 
-    def get_evaluation_decision(self):
+    def get_evaluation_decision(self) -> str:
         """
         This method is used to obtain the decision of the human about the goodness
         of the classifier
@@ -138,7 +125,7 @@ class EvaluationJsonIO(Resource):
         self._label_queue.put(label)
 
     @staticmethod
-    def listener(ip_address, port):
+    def listener(ip_address: str, port: int):
         """
         This method is called in the orchestrator to start the Flask server
         :param
