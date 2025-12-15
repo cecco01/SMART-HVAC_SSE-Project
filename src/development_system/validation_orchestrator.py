@@ -94,8 +94,18 @@ class ValidationOrchestrator:
             # Validate on validation set
             from sklearn.metrics import log_loss
             y_val_pred_proba = trainer._model.predict_proba(trainer._scaler.transform(X_val))
-            val_error = log_loss(y_val, y_val_pred_proba)
             
+            try:
+                val_error = log_loss(
+                    y_val,
+                    y_val_pred_proba,
+                    labels=[0,1,2]
+                )
+            except ValueError as e:
+                print(y_val)
+                print(y_val_pred_proba)
+                raise e
+
             # Calculate accuracy for logging
             predictions = trainer.predict(X_val)
             accuracy = np.mean(predictions == y_val)

@@ -29,6 +29,7 @@ class CsvLogger:
         self.file_path = self._generate_file_path()
 
     def _generate_file_path(self) -> str:
+        return
         """Generate a new file path ensuring no overwriting."""
         base_name = f"{self.phase}_log"
         file_index = 0
@@ -42,6 +43,7 @@ class CsvLogger:
 
         :param header: The header to write.
         """
+        return
         with open(self.file_path, "w", encoding="utf-8") as file:
             file.write(header + "\n")
 
@@ -51,5 +53,6 @@ class CsvLogger:
 
         :param row: The row to append.
         """
+        return
         with open(self.file_path, "a", encoding="utf-8") as file:
             file.write(row + "\n")

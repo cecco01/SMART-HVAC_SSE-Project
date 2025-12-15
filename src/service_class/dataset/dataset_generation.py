@@ -30,7 +30,7 @@ import csv
 import random
 from datetime import datetime, timedelta
 
-NUM_SESSIONS = 10000
+NUM_SESSIONS = 100
 N_GP = 8
 N_TEMP = 8
 N_RELAY = 8

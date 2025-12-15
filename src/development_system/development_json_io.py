@@ -210,8 +210,6 @@ class DevelopmentJsonIO(Resource):
             'action': 'deploy'
         }
 
-        logging.info(message)
-        
         try:
             response = requests.post(endpoint, json=message)
             print(f"Classifier sent to production system: {response.status_code}")
@@ -234,7 +232,10 @@ class DevelopmentJsonIO(Resource):
         + str(self._service_class_port)
         + "/service/log_timestamp")
         message = {'system': 'Development System', 'phase' : phase, 'timestamp': str(timestamp)}
-        requests.post(endpoint, json=message, timeout=1)
+        try:
+            requests.post(endpoint, json=message, timeout=1)
+        except Exception as e:
+            ...
 
     def send_restart_configuration(self):
         """
