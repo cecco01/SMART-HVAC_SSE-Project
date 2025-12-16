@@ -38,7 +38,7 @@ class LabelsBufferController:
                 "uuid VARCHAR(255)," \
                 "power_level VARCHAR(15)," \
                 "expert BOOLEAN," \
-                "PRIMARY KEY (uuid, power_level, expert));"
+                "PRIMARY KEY (uuid, expert));"
 
         self.db.commit_query(query)
 

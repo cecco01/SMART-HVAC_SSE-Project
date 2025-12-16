@@ -61,6 +61,18 @@ class EvaluationJsonIO(Resource):
         message = {'system': 'Evaluation System', 'phase' : phase, 'timestamp': timestamp}
         requests.post(endpoint, json=message, timeout=None)
 
+    @staticmethod
+    def _log_error(error: str):
+        """
+        This private method is used to log an error into the log file
+        :param
+            error: error message to be logged
+        """
+        log_file = open("data/log/log.error", "a", encoding='utf_8')
+        timestamp = time.strftime("%Y-%m-%d %H:%M:%S", time.localtime())
+        log_file.write(timestamp + " - " + error + "\n")
+        log_file.close()
+
     def send_restart_configuration(self):
         """
         This method is used to send the restart configuration to the service class
@@ -73,10 +85,7 @@ class EvaluationJsonIO(Resource):
             requests.post(endpoint, json=restart_config, timeout=None)
         except requests.exceptions.RequestException as exc:
             print("Error sending restart configuration to Messaging System:", exc)
-            log_file = open("data/log/log.error", "a", encoding='utf_8')
-            timestamp = time.strftime("%Y-%m-%d %H:%M:%S", time.localtime())
-            log_file.write(timestamp + " - Error sending restart configuration to Messaging System: " + str(exc) + "\n")
-            log_file.close()
+            self._log_error(str(exc))
 
     def get_evaluation_decision(self) -> str:
         """
@@ -101,7 +110,11 @@ class EvaluationJsonIO(Resource):
         """
         with open(json_schema_path, 'r', encoding='utf_8') as schema:
             json_schema = json.load(schema)
-        jsonschema.validate(json_content, json_schema)
+        try:
+            jsonschema.validate(json_content, json_schema)
+        except jsonschema.exceptions.ValidationError as e:
+            print("JSON Validation Error:", e)
+            EvaluationJsonIO._log_error(str(e))
 
     def _set_global_configuration(self):
         """
