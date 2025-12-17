@@ -23,14 +23,6 @@ class ProductionSystemOrchestrator:
     This class manages the main logic of the Production System,
     including receiving and deploying classifiers,
     classifying prepared sessions, and handling the evaluation phase.
-
-    Attributes:
-    - _prod_sys_io (ProductionSystemIO): An instance of the ProductionSystemIO class for handling I/O functions.
-    - _classifier_controller (ClassifierController): An instance of the ClassifierController class.
-    - _service_flag (bool): Flag indicating the service status.
-    - _evaluation_phase (bool): Flag indicating whether the system is in the evaluation phase.
-    - _label_to_both_systems (int): Number of labels to be sent to both systems.
-    - _label_only_to_client (int): Number of labels to be sent only to the client.
     """
 
     def __init__(self, prod_sys_io: ProductionSystemIO):
