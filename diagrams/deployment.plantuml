@@ -6,11 +6,11 @@ skinparam ranksep 220
 top to bottom direction
 
 ' Devices (one per line)
-node "<<device>>\nClient" as client
 
 node "<<device>>\nPC\n192.168.111.102" as pc2 {
     node "<<execution environment>>\nPython" as python2 {
         artifact "<<artifact>>\nFlask Server\n:8000" as flask2
+        artifact "<<artifact>>\nClient" as client
         artifact "<<artifact>>\nservice_class_orchestrator" as service_orch
         artifact "<<artifact>>\nrecord_sender" as record_sender
     }
@@ -75,7 +75,7 @@ node "<<device>>\nPC\n192.168.111.103" as pc3 {
 }
 
 ' Hard vertical stacking (one device per line)
-client -[hidden]down- pc2
+' client -[hidden]down- pc2
 pc2   -[hidden]down- pc1
 pc1   -[hidden]down- pc5
 pc5   -[hidden]down- pc4
@@ -87,13 +87,13 @@ flask1  -down-> flask5  : REST API\n/PreparationSystem
 flask5  -down-> flask4  : REST API\n/SegregationSystem
 
 flask5  -up->   flask1b : REST API\n/ProductionSystem
-flask2b -down-> flask1b : REST API\n/ProductionSystem
+flask2b -down-> flask1b : REST API\n/production/classifier
 
 flask4  -up->   flask2b : REST API\n/DevelopmentSystem
 
 flask1b -down-> flask3  : REST API\n/EvaluationSystem
-flask2  -down-> flask3  : REST API\n/EvaluationSystem
+flask1  -down-> flask3  : REST API\n/EvaluationSystem
 
-client  -down-> flask1b : REST API\n/ProductionSystem
+flask1b -up->   flask2  : REST API\n/ClientSide    
 
 @enduml
