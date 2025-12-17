@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """
-Client script to test the Preparation System endpoint.
+Script client per testare l'endpoint del Preparation System.
 
-This script sends test data to the Preparation System's REST endpoint
-to verify end-to-end functionality.
+Questo script invia dati di test all'endpoint REST del Preparation System
+per verificare la funzionalità end-to-end.
 """
 
 import json
@@ -14,11 +14,11 @@ import time
 
 def test_endpoint(url, data_file):
     """
-    Test the Preparation System endpoint by sending a raw session.
+    Testa l'endpoint del Preparation System inviando una sessione grezza.
     
     Args:
-        url: Full URL of the endpoint
-        data_file: Path to JSON file containing test data
+        url: URL completo dell'endpoint
+        data_file: Percorso al file JSON contenente i dati di test
     """
     print("=" * 60)
     print("Testing Preparation System Endpoint")
@@ -28,56 +28,56 @@ def test_endpoint(url, data_file):
     print()
     
     try:
-        # Load test data
+        # Carica i dati di test
         with open(data_file, 'r') as f:
             data = json.load(f)
         
-        print(f"Loaded test data")
+        print(f"Dati di test caricati")
         print(f"  UUID: {data.get('uuid')}")
-        print(f"  Sensors: {len(data.get('sensor_record', {}).get('data', []))} records")
-        print(f"  Relay: {len(data.get('relay_record', {}).get('data', []))} records")
-        print(f"  HVAC: {len(data.get('hvac_record', {}).get('data', []))} records")
+        print(f"  Sensori: {len(data.get('sensor_record', {}).get('data', []))} record")
+        print(f"  Relay: {len(data.get('relay_record', {}).get('data', []))} record")
+        print(f"  HVAC: {len(data.get('hvac_record', {}).get('data', []))} record")
         print()
         
-        # Send POST request
-        print("Sending request...")
+        # Invia richiesta POST
+        print("Invio richiesta...")
         response = requests.post(url, json=data, timeout=10)
         
-        print(f"Response received")
-        print(f"  Status code: {response.status_code}")
-        print(f"  Response: {response.json()}")
+        print(f"Risposta ricevuta")
+        print(f"  Codice di stato: {response.status_code}")
+        print(f"  Risposta: {response.json()}")
         
         if response.status_code == 200:
-            print("\nTEST PASSED - Endpoint working correctly")
+            print("\nTEST RIUSCITO - L'endpoint funziona correttamente")
             return True
         else:
-            print(f"\nTEST FAILED - Unexpected status code: {response.status_code}")
+            print(f"\nTEST FALLITO - Codice di stato inaspettato: {response.status_code}")
             return False
             
     except FileNotFoundError:
-        print(f"Error: Test data file not found: {data_file}")
+        print(f"Errore: File dati di test non trovato: {data_file}")
         return False
     except requests.ConnectionError:
-        print(f"Error: Could not connect to {url}")
-        print("  Make sure the Preparation System is running")
+        print(f"Errore: Impossibile connettersi a {url}")
+        print("  Assicurati che il Preparation System sia in esecuzione")
         return False
     except requests.Timeout:
-        print(f"Error: Request timed out")
+        print(f"Errore: Timeout della richiesta")
         return False
     except Exception as e:
-        print(f"Error: {e}")
+        print(f"Errore: {e}")
         import traceback
         traceback.print_exc()
         return False
 
 
 def main():
-    """Main function to run the endpoint test."""
-    # Default values (can be overridden by command line arguments)
+    """Funzione main per eseguire il test dell'endpoint."""
+    # Valori predefiniti (possono essere sovrascritti dagli argomenti della riga di comando)
     default_url = "http://127.0.0.1:8002/PreparationSystem"
     default_data_file = "test_raw_session.json"
     
-    # Parse command line arguments
+    # Analizza gli argomenti della riga di comando
     if len(sys.argv) > 1:
         url = sys.argv[1]
     else:
@@ -88,7 +88,7 @@ def main():
     else:
         data_file = default_data_file
     
-    # Run test
+    # Esegui il test
     success = test_endpoint(url, data_file)
     
     print()

@@ -1,16 +1,16 @@
 #!/usr/bin/env python3
 """
-Test script for the Preparation System
+Script di test per il Preparation System
 
-This script tests the Preparation System by sending sample raw sessions
-and verifying the processing pipeline.
+Questo script testa il Preparation System inviando sessioni grezze campione
+e verificando la pipeline di elaborazione.
 """
 
 import json
 import sys
 import os
 
-# Add the current directory to path
+# Aggiunge la directory corrente al path
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 from raw_session import RawSessionData
@@ -18,9 +18,9 @@ from prepared_session import PreparedSession
 
 
 def test_raw_session_parsing():
-    """Test parsing raw session from JSON."""
+    """Testa l'analisi della sessione grezza dal JSON."""
     print("\n" + "="*60)
-    print("TEST 1: Raw Session Parsing")
+    print("TEST 1: Analisi Sessione Grezza")
     print("="*60)
     
     sample_data = {
@@ -58,22 +58,22 @@ def test_raw_session_parsing():
     
     try:
         raw_session = RawSessionData.from_json(sample_data)
-        print(f"Successfully parsed raw session")
+        print(f"Sessione grezza analizzata con successo")
         print(f"  UUID: {raw_session.uuid}")
-        print(f"  Sensors: {len(raw_session.sensors)} records")
-        print(f"  Relay: {len(raw_session.relay)} records")
-        print(f"  HVAC: {len(raw_session.hvac)} records")
-        print(f"  Label: {raw_session.label}")
+        print(f"  Sensori: {len(raw_session.sensors)} record")
+        print(f"  Relay: {len(raw_session.relay)} record")
+        print(f"  HVAC: {len(raw_session.hvac)} record")
+        print(f"  Etichetta: {raw_session.label}")
         return True
     except Exception as e:
-        print(f"Failed to parse raw session: {e}")
+        print(f"Analisi della sessione grezza fallita: {e}")
         return False
 
 
 def test_sample_validation():
-    """Test sample count validation."""
+    """Testa la validazione del conteggio dei campioni."""
     print("\n" + "="*60)
-    print("TEST 2: Sample Validation")
+    print("TEST 2: Validazione Campioni")
     print("="*60)
     
     sample_data = {
@@ -87,24 +87,24 @@ def test_sample_validation():
     try:
         raw_session = RawSessionData.from_json(sample_data)
         
-        # Test with minimum 10 samples
+        # Test con minimo 10 campioni
         result = raw_session.check_samples(10)
-        print(f"Sample check (minimum=10): {result}")
+        print(f"Verifica campioni (minimo=10): {result}")
         
-        # Test with minimum 20 samples (should fail)
+        # Test con minimo 20 campioni (dovrebbe fallire)
         result = raw_session.check_samples(20)
-        print(f"Sample check (minimum=20): {result}")
+        print(f"Verifica campioni (minimo=20): {result}")
         
         return True
     except Exception as e:
-        print(f"Sample validation failed: {e}")
+        print(f"Validazione campioni fallita: {e}")
         return False
 
 
 def test_missing_sample_filling():
-    """Test missing sample filling."""
+    """Testa il riempimento dei campioni mancanti."""
     print("\n" + "="*60)
-    print("TEST 3: Missing Sample Filling")
+    print("TEST 3: Riempimento Campioni Mancanti")
     print("="*60)
     
     sample_data = {
@@ -125,32 +125,32 @@ def test_missing_sample_filling():
     try:
         raw_session = RawSessionData.from_json(sample_data)
         
-        print("Before filling:")
+        print("Prima del riempimento:")
         for i, sensor in enumerate(raw_session.sensors):
             print(f"  Record {i}: genPower={sensor.get('genPower')}, roomTemp={sensor.get('roomTemp')}, outTemp={sensor.get('outTemp')}")
         
         raw_session.fill_missing_samples()
         
-        print("\nAfter filling:")
+        print("\nDopo il riempimento:")
         for i, sensor in enumerate(raw_session.sensors):
             print(f"  Record {i}: genPower={sensor.get('genPower')}, roomTemp={sensor.get('roomTemp')}, outTemp={sensor.get('outTemp')}")
         
-        print(f"Missing sample filling completed")
+        print(f"Riempimento dei campioni mancanti completato")
         return True
     except Exception as e:
-        print(f"Missing sample filling failed: {e}")
+        print(f"Riempimento dei campioni mancanti fallito: {e}")
         import traceback
         traceback.print_exc()
         return False
 
 
 def test_outlier_correction():
-    """Test outlier correction."""
+    """Testa la correzione degli outlier."""
     print("\n" + "="*60)
-    print("TEST 4: Outlier Correction")
+    print("TEST 4: Correzione Outlier")
     print("="*60)
     
-    # Create data with an outlier
+    # Crea dati con un outlier
     sensor_data = [{"timestamp": f"2025-06-15T10:{i:02d}:00", "genPower": 150.0, "roomTemp": 22.0, "outTemp": 28.0} for i in range(20)]
     sensor_data[10]["genPower"] = 1000.0  # Outlier
     
@@ -165,27 +165,27 @@ def test_outlier_correction():
     try:
         raw_session = RawSessionData.from_json(sample_data)
         
-        print(f"Before correction:")
+        print(f"Prima della correzione:")
         print(f"  Record 10 genPower: {raw_session.sensors[10]['genPower']}")
         
         raw_session.correct_outliers()
         
-        print(f"After correction:")
+        print(f"Dopo la correzione:")
         print(f"  Record 10 genPower: {raw_session.sensors[10]['genPower']}")
         
-        print(f"Outlier correction completed")
+        print(f"Correzione degli outlier completata")
         return True
     except Exception as e:
-        print(f"Outlier correction failed: {e}")
+        print(f"Correzione degli outlier fallita: {e}")
         import traceback
         traceback.print_exc()
         return False
 
 
 def test_feature_extraction():
-    """Test feature extraction."""
+    """Testa l'estrazione delle feature."""
     print("\n" + "="*60)
-    print("TEST 5: Feature Extraction")
+    print("TEST 5: Estrazione Feature")
     print("="*60)
     
     sample_data = {
@@ -221,7 +221,7 @@ def test_feature_extraction():
         raw_session = RawSessionData.from_json(sample_data)
         prepared_session = raw_session.extract_features()
         
-        print(f"Features extracted:")
+        print(f"Feature estratte:")
         print(f"  UUID: {prepared_session.UUID}")
         print(f"  meanGenPower: {prepared_session.meanGenPower:.2f}")
         print(f"  solarShare: {prepared_session.solarShare:.4f}")
@@ -232,31 +232,31 @@ def test_feature_extraction():
         print(f"  daySeason: {prepared_session.daySeason}")
         print(f"  label: {prepared_session.label}")
         
-        # Verify JSON serialization
+        # Verifica la serializzazione JSON
         prepared_json = prepared_session.to_json()
-        print(f"\nJSON serialization successful")
-        print(f"  Keys: {list(prepared_json.keys())}")
+        print(f"\nSerializzazione JSON riuscita")
+        print(f"  Chiavi: {list(prepared_json.keys())}")
         
         return True
     except Exception as e:
-        print(f"Feature extraction failed: {e}")
+        print(f"Estrazione delle feature fallita: {e}")
         import traceback
         traceback.print_exc()
         return False
 
 
 def run_all_tests():
-    """Run all test cases."""
+    """Esegui tutti i test."""
     print("\n" + "="*60)
-    print("PREPARATION SYSTEM - TEST SUITE")
+    print("PREPARATION SYSTEM - SUITE DI TEST")
     print("="*60)
     
     tests = [
-        ("Raw Session Parsing", test_raw_session_parsing),
-        ("Sample Validation", test_sample_validation),
-        ("Missing Sample Filling", test_missing_sample_filling),
-        ("Outlier Correction", test_outlier_correction),
-        ("Feature Extraction", test_feature_extraction),
+        ("Analisi Sessione Grezza", test_raw_session_parsing),
+        ("Validazione Campioni", test_sample_validation),
+        ("Riempimento Campioni Mancanti", test_missing_sample_filling),
+        ("Correzione Outlier", test_outlier_correction),
+        ("Estrazione Feature", test_feature_extraction),
     ]
     
     results = []
@@ -265,22 +265,22 @@ def run_all_tests():
             result = test_func()
             results.append((name, result))
         except Exception as e:
-            print(f"\nTest '{name}' crashed: {e}")
+            print(f"\nTest '{name}' crashato: {e}")
             results.append((name, False))
     
-    # Print summary
+    # Stampa il riassunto
     print("\n" + "="*60)
-    print("TEST SUMMARY")
+    print("RIASSUNTO TEST")
     print("="*60)
     
     passed = sum(1 for _, result in results if result)
     total = len(results)
     
     for name, result in results:
-        status = "PASS" if result else "FAIL"
+        status = "RIUSCITO" if result else "FALLITO"
         print(f"{status}: {name}")
     
-    print(f"\n{passed}/{total} tests passed")
+    print(f"\n{passed}/{total} test superati")
     print("="*60)
     
     return passed == total

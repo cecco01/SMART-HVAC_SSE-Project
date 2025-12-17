@@ -7,7 +7,6 @@
 # Serve per rispettare il sequence diagram "Configure Systems":
 #   addRecord → createRawSession → deleteRecord
 #
-# Non è un vero database: è una lista in Python.
 # ------------------------------------------------------------
 
 from typing import Any, Dict, List, Optional
