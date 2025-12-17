@@ -150,7 +150,7 @@ class ServiceClassOrchestrator:
             # Writing headers to the CSV file
             self.csv_logger.write_header("sessions,timestamp,status")
 
-            for i in range(1, ServiceClassParameters.LOCAL_PARAMETERS["production_sessions"] + 1):
+            for i in range(ServiceClassParameters.LOCAL_PARAMETERS["production_session_start"], ServiceClassParameters.LOCAL_PARAMETERS["production_session_end"] + 1, ServiceClassParameters.LOCAL_PARAMETERS["production_session_inc"]):
 
                 logging.info(f"Starting production phase {i}.")
 
@@ -158,13 +158,20 @@ class ServiceClassOrchestrator:
                 bucket = self.record_sender.prepare_bucket(i, include_labels=False)
 
                 # Updating CSV file with the session
-                self.csv_logger.log(f"{i},{time.time()},start")
+                # self.csv_logger.log(f"{i},{time.time()},start")
+                self.service_receiver.send_start(i)
+
 
                 # Sending the bucket
                 self.record_sender.send_bucket(bucket)
 
+                while self.service_receiver.labels_counter < i:
+                    print(self.service_receiver.labels_counter)
+                    time.sleep(1)
+                self.service_receiver.labels_counter = 0
+
                 # Updating CSV file
-                self.csv_logger.log(f"{i},{time.time()},records_sent")
+                # self.csv_logger.log(f"{i},{time.time()},records_sent")
 
             logging.info("All production phases completed.")
 

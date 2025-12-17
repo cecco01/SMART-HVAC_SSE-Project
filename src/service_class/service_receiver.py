@@ -150,15 +150,15 @@ class ServiceReceiver:
 
                     self.labels_counter += 1
 
-                    if self.labels_counter == self.sessions_tracker:
-                        logging.debug (f"Production phase {self.sessions_tracker} completed. Received {self.sessions_tracker} labels.")
+                    # if self.labels_counter == self.sessions_tracker:
+                    #     logging.debug (f"Production phase {self.sessions_tracker} completed. Received {self.sessions_tracker} labels.")
 
-                        self.labels_counter = 0
+                    #     self.labels_counter = 0
 
-                        if self.csv_logger is not None:
-                            # Update the CSV file
-                            self.csv_logger.log(f"{self.sessions_tracker},{time.time()},labels_received")
-                            self.sessions_tracker += 1
+                    #     if self.csv_logger is not None:
+                    #         # Update the CSV file
+                    #         self.csv_logger.log(f"{self.sessions_tracker},{time.time()},labels_received")
+                    #         self.sessions_tracker += 1
 
                 else:
                     # Add the label to the queue
