@@ -53,7 +53,7 @@ class IngestionSystemJsonIO(Resource):
         # Send raw session data to Preparation System
         url = "http://" + ip + ":" + str(port) + endpoint
 
-        label = raw_session.get_label().get_label_value()
+        label = None if raw_session.get_label() is None else raw_session.get_label().get_label_value()
 
         if label == "Off":
             label_int = 0
@@ -61,6 +61,8 @@ class IngestionSystemJsonIO(Resource):
             label_int = 1
         elif label == "HighPower":
             label_int = 2
+        else:
+            label_int = -1  # Unknown label
 
         if endpoint == "/EvaluationSystem":
             raw_session_json = {

@@ -73,8 +73,8 @@ class RawSession:
                 "data": self.get_hvac_record().get_hvac_data()
             },
             "label": {
-                "uuid": str(self.get_label().get_uuid()),
-                "value": self.get_label().get_label_value()
+                "uuid": "" if self.get_label() is None else str(self.get_label().get_uuid()),
+                "value": "" if self.get_label() is None else self.get_label().get_label_value()
             }
         }
 
