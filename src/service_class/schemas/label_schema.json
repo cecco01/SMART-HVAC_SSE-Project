@@ -14,8 +14,8 @@
       "format": "uuid"
     },
     "power_level": {
-      "type": "string",
-      "enum": ["Off", "LowPower", "HighPower"]
+      "type": "integer",
+      "enum": [0, 1, 2]
     },
     "expert": {
       "type": "boolean"
