@@ -7,6 +7,7 @@ Classes:
 """
 import queue
 import time
+from datetime import datetime
 import json
 import jsonschema
 import requests
@@ -25,6 +26,8 @@ class EvaluationJsonIO(Resource):
     other systems. It's a Flask server which expose a resource to receive labels. (It's
     implemented as a singleton class)
     """
+
+    _instance = None
 
     def __init__(self):
         """
@@ -58,7 +61,7 @@ class EvaluationJsonIO(Resource):
         endpoint = ("http://" + self._service_class_ip + ":"
         + str(self._service_class_port)
         + "/service/log_timestamp")
-        message = {'system': 'Evaluation System', 'phase' : phase, 'timestamp': timestamp}
+        message = {'system': 'Evaluation System', 'phase' : phase, 'timestamp': datetime.fromtimestamp(timestamp).strftime('%Y-%m-%d %H:%M:%S.%f')}
         requests.post(endpoint, json=message, timeout=None)
 
     @staticmethod
@@ -159,8 +162,19 @@ class EvaluationJsonIO(Resource):
         self._validate_json(json_content, self._label_schema_path)
         label = Label(json_content['uuid'], json_content['power_level'], json_content['expert'])
         # add the label received in the queue
-        self._put_label_into_queue(label)
+        self._get_instance()._put_label_into_queue(label)
         return 'OK', 201
+    
+    @staticmethod
+    def _get_instance():
+        """
+        This static method is used to get the singleton instance of the class
+        :return:
+            EvaluationJsonIO: instance of the class
+        """
+        if EvaluationJsonIO._instance is None:
+            EvaluationJsonIO._instance = EvaluationJsonIO()
+        return EvaluationJsonIO._instance
 
 
 api.add_resource(EvaluationJsonIO, '/EvaluationSystem')

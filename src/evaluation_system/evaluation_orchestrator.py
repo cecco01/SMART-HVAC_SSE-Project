@@ -33,7 +33,7 @@ class EvaluationOrchestrator:
         self._eval_config = ConfigurationParameters()
         self._eval_config.load_parameters()
         # get reference to other classes
-        self._eval_sys_io = EvaluationJsonIO()
+        self._eval_sys_io = EvaluationJsonIO._get_instance()
         self._label_storage_controller = LabelsBufferController("label.db")
         self._service_flag = self._eval_config.SERVICE_FLAG
         self._num_labels_classifier = 0
@@ -56,6 +56,7 @@ class EvaluationOrchestrator:
                           daemon=True)
         listener.start()
         print("Evaluation system started")
+        print(f"Service flag: {self._service_flag}")
 
         stop_and_go = None
         # if the service flag is false, retrieve the stop and go status from file
@@ -81,6 +82,8 @@ class EvaluationOrchestrator:
                     if self._label_storage_controller.labels_sufficient():
                         print("sufficient labels")
                         break
+                    else:
+                        print(f"{self._label_storage_controller._get_num_labels()} labels stored, waiting for more...")
                     if self._service_flag:
                         self._eval_sys_io.send_timestamp(time.time(), "end no_sufficient_labels")
 
