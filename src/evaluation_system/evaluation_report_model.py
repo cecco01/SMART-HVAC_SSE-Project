@@ -5,6 +5,9 @@ Author: Francesco Barcherini
 Classes:
     EvaluationReport: model class to represent the evaluation report
 """
+from typing import List, Tuple
+
+from evaluation_system.label import Label
 from evaluation_system.configuration_parameters import ConfigurationParameters
 
 
@@ -18,27 +21,27 @@ class EvaluationReportModel:
         Constructor which initialize the number of evaluation report genereted
         since the beginning of the session
         """
-        self.report_counter = 0
-        self.total_errors = 0
-        self.consecutive_errors = 0
-        self.max_errors = None
-        self.max_consecutive_errors = None
-        self.labels = None
+        self._report_counter = 0
+        self._total_errors = 0
+        self._consecutive_errors = 0
+        self._max_errors = None
+        self._max_consecutive_errors = None
+        self._labels = None
 
-    def create_report(self, labels):
+    def create_report(self, labels: List[Label]):
         """
         Method used to generate the evaluation report, which is stored as a json file
         :param
             labels: list of pairs of labels (classifier label, expert label)
         """
         # compute the total error of the current evaluation
-        self.total_errors = self._compute_total_errors(labels)
+        self._total_errors = self._compute_total_errors(labels)
         # compute the maximum consecutive errors of the current evaluation
-        self.consecutive_errors = self._compute_consecutive_errors(labels)
-        self.report_counter = self.report_counter + 1
-        self.max_errors = ConfigurationParameters.MAX_ERRORS
-        self.max_consecutive_errors = ConfigurationParameters.MAX_CONSECUTIVE_ERRORS
-        self.labels = labels
+        self._consecutive_errors = self._compute_consecutive_errors(labels)
+        self._report_counter = self._report_counter + 1
+        self._max_errors = ConfigurationParameters.MAX_ERRORS
+        self._max_consecutive_errors = ConfigurationParameters.MAX_CONSECUTIVE_ERRORS
+        self._labels = labels
         print("Evaluation report generated")
 
     @staticmethod
@@ -77,45 +80,45 @@ class EvaluationReportModel:
 
         return max_consecutive_errors
 
-    def get_report_counter(self):
+    def get_report_counter(self) -> int:
         """
         :return:
             report_counter: number of evaluation reports generated since the
             beginning of the session
         """
-        return self.report_counter
+        return self._report_counter
 
     def get_total_errors(self):
         """
         :return:
             total_errors: number of errors of the evaluation report
         """
-        return self.total_errors
+        return self._total_errors
 
-    def get_consecutive_errors(self):
+    def get_consecutive_errors(self) -> int:
         """
         :return:
             consecutive_errors: consecutive number of errors of the evaluation report
         """
-        return self.consecutive_errors
+        return self._consecutive_errors
 
-    def get_max_errors(self):
+    def get_max_errors(self) -> int:
         """
         :return:
             max_errors: maximum number of errors allowed
         """
-        return self.max_errors
+        return self._max_errors
 
-    def get_max_consecutive_errors(self):
+    def get_max_consecutive_errors(self) -> int:
         """
         :return:
             max_consecutive_errors: maximum number of consecutive errors allowed
         """
-        return self.max_consecutive_errors
+        return self._max_consecutive_errors
 
-    def get_labels(self):
+    def get_labels(self) -> List[Tuple[Label, Label]]:
         """
         :return:
             labels: list of pairs of labels (classifier label, expert label)
         """
-        return self.labels
+        return self._labels

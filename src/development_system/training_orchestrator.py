@@ -107,7 +107,12 @@ class TrainingOrchestrator:
         
         # Calculate cross-entropy loss on training data
         y_pred_proba = self._model.predict_proba(X_train_scaled)
-        cross_entropy = log_loss(self.y_train, y_pred_proba)
+        try:
+            cross_entropy = log_loss(self.y_train, y_pred_proba,labels=[0,1,2])
+        except ValueError as e:
+            print(self.y_train)
+            print(y_pred_proba)
+            raise e
         
         train_score = self._model.score(X_train_scaled, self.y_train)
         logging.debug(f"Classifier trained successfully. Training accuracy: {train_score:.4f}, Cross-Entropy Loss: {cross_entropy:.4f}")

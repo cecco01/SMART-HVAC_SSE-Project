@@ -30,11 +30,25 @@ import csv
 import random
 from datetime import datetime, timedelta
 
+# ============================================================================
+# CONFIGURATION PARAMETERS - Edit these to change dataset generation behavior
+# ============================================================================
+
+# Number of sessions (rows) to generate
 NUM_SESSIONS = 10000
-N_GP = 8
-N_TEMP = 8
-N_RELAY = 8
-N_HVAC = 8
+
+# Number of sensors per type
+N_GP = 8        # Number of genPower sensors
+N_TEMP = 8      # Number of temperature sensors (roomTemp and outTemp pairs)
+N_RELAY = 8     # Number of relay power sensors (power_solar and power_home pairs)
+N_HVAC = 8      # Number of HVAC sensors
+
+# Probability of null/zero values (0.0 = never null, 1.0 = always null)
+GEN_POWER_NULL_PROB = 0.3    # 30% chance that genPower values are 0
+POWER_SOLAR_NULL_PROB = 0.5  # 50% chance that power_solar values are 0
+POWER_HOME_NULL_PROB = 0.5   # 50% chance that power_home values are 0 (when power_solar is 0)
+
+# ============================================================================
 
 
 def generate_sensors_csv(filename):
@@ -44,7 +58,7 @@ def generate_sensors_csv(filename):
         writer.writerow(header)
 
         for uuid in range(1, NUM_SESSIONS + 1):
-            gen_powers = [round(random.uniform(0, 1000), 2) if random.random() > 0.3 else 0 for _ in range(N_GP)]
+            gen_powers = [round(random.uniform(0, 1000), 2) if random.random() > GEN_POWER_NULL_PROB else 0 for _ in range(N_GP)]
             room_temps = [round(random.uniform(15, 35), 2) for _ in range(N_TEMP)]
             out_temps = [round(room_temp + random.randint(-10, 10), 2) for room_temp in room_temps]
             row = [uuid] + gen_powers + room_temps + out_temps
@@ -64,12 +78,12 @@ def generate_relay_csv(filename, sensors_data):
             power_home = []
             for gp in gen_powers:
                 gp = float(gp)
-                ps = round(random.uniform(0, gp), 2) if gp > 0 and random.random() > 0.5 else 0
+                ps = round(random.uniform(0, gp), 2) if gp > 0 and random.random() > POWER_SOLAR_NULL_PROB else 0
                 power_solar.append(ps)
                 if ps > 0:
                     power_home.append(ps)
                 else:
-                    ph = 0 if random.random() < 0.5 else round(random.uniform(0, 1000), 2)
+                    ph = 0 if random.random() < POWER_HOME_NULL_PROB else round(random.uniform(0, 1000), 2)
                     power_home.append(ph)
             row = [uuid] + power_solar + power_home
             writer.writerow(row)

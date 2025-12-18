@@ -1,14 +1,14 @@
 """
-Preparation System Orchestrator
+Orchestrator del Preparation System
 
-This module orchestrates the preparation of raw sessions received from the Ingestion System.
-It processes raw data through:
-1. Receiving raw sessions via REST endpoint
-2. Filling missing samples
-3. Correcting outliers
-4. Extracting features
-5. Sending prepared sessions to either Segregation System (development phase) 
-   or Production System (production phase)
+Questo modulo orchestra la preparazione delle sessioni grezze ricevute dal Ingestion System.
+Elabora i dati grezzi attraverso:
+1. Ricezione di sessioni grezze via endpoint REST
+2. Riempimento dei campioni mancanti
+3. Correzione degli outlier
+4. Estrazione delle feature
+5. Invio delle sessioni preparate al Segregation System (fase di sviluppo)
+   o al Production System (fase di produzione)
 """
 
 import time
@@ -21,30 +21,30 @@ from raw_session import RawSessionData
 
 class PreparationSystemOrchestrator:
     """
-    Controller for the Preparation System.
-    Manages the flow of data from ingestion to either segregation or production.
+    Controller per il Preparation System.
+    Gestisce il flusso dei dati dall'ingestion verso segregation o production.
     """
     
     def __init__(self):
-        """Initialize the Preparation System Controller with configuration and I/O handler."""
-        # Initialize configuration
+        """Inizializza il Controller del Preparation System con configurazione e gestore I/O."""
+        # Inizializza la configurazione
         self.__config = PreparationSystemConfig("./config/preparation_system_config.json")
         
-        # Get the singleton instance of the JSON I/O handler
+        # Ottiene l'istanza singleton del gestore I/O JSON
         self.__json_io = PreparationSystemJsonIO.get_instance()
 
     def get_config(self):
-        """Getter method for the Preparation System configuration."""
+        """Metodo getter per la configurazione del Preparation System."""
         return self.__config
 
     def set_config(self, config):
-        """Setter method for the Preparation System configuration."""
+        """Metodo setter per la configurazione del Preparation System."""
         self.__config = config
 
     def run(self) -> None:
         """
-        Main run method to start the Preparation System Controller.
-        Starts the Flask server and processes incoming raw sessions.
+        Metodo run principale per avviare il Controller del Preparation System.
+        Avvia il server Flask ed elabora le sessioni grezze in arrivo.
         """
         print("=" * 60)
         print("PREPARATION SYSTEM STARTED")
@@ -54,7 +54,7 @@ class PreparationSystemOrchestrator:
         print(f"Development Phase: {self.__config.development_phase}")
         print("=" * 60)
 
-        # Start Flask server thread to listen for incoming raw sessions
+        # Avvia il thread del server Flask per ascoltare le sessioni grezze in arrivo
         listener = Thread(
             target=self.__json_io.listener,
             args=(self.__config.preparation_ip, self.__config.preparation_port)
@@ -62,25 +62,25 @@ class PreparationSystemOrchestrator:
         listener.daemon = True
         listener.start()
 
-        # Main processing loop
+        # Loop di elaborazione principale
         while True:
-            # Wait for a raw session from the queue
+            # Attende una sessione grezza dalla coda
             raw_session_json = self.__json_io.recv_raw_session()
             uuid = raw_session_json.get('uuid', 'UNKNOWN')
             
             if self.__config.service_flag:
-                print("Send 'Start' to Service Class")
+                print("Invia 'Start' alla Service Class")
                 self.__json_io.send_timestamp(time.time(), "start")
 
             
             print(f"\n{'='*60}")
-            print(f"RAW SESSION RECEIVED - UUID: {uuid}")
+            print(f"SESSIONE GREZZA RICEVUTA - UUID: {uuid}")
             print(f"{'='*60}")
 
             try:
-                # Parse the raw session
+                # Analizza la sessione grezza
                 raw_session = RawSessionData.from_json(raw_session_json)
-                print(f"Raw session parsed")
+                print(f"Sessione grezza analizzata")
 
 
                 print(f"  Sensors: {len(raw_session.sensors)}, "
@@ -89,15 +89,15 @@ class PreparationSystemOrchestrator:
 
                 # Step 3: Fill missing samples
                 raw_session.fill_missing_samples()
-                print(f"Missing samples filled")
+                print(f"Campioni mancanti riempiti")
 
                 # Step 4: Correct outliers
                 raw_session.correct_outliers()
-                print(f"Outliers corrected")
+                print(f"Outlier corretti")
 
                 # Step 5: Extract features
                 prepared_session = raw_session.extract_features()
-                print(f"Features extracted")
+                print(f"Feature estratte")
                 print(f"  - meanGenPower: {prepared_session.meanGenPower:.2f}")
                 print(f"  - solarShare: {prepared_session.solarShare:.2f}")
                 print(f"  - dT_target: {prepared_session.dT_target:.2f}")
@@ -110,7 +110,7 @@ class PreparationSystemOrchestrator:
                 # Step 6: Send to appropriate system based on development_phase flag
                 if self.__config.development_phase:
                     # Development phase: send to Segregation System
-                    print(f"\n→ Sending to SEGREGATION SYSTEM (Development Phase)")
+                    print(f"\n→ Invio al SISTEMA DI SEGREGATION (Fase di Sviluppo)")
                     self.__json_io.send_prepared_session(
                         prepared_session,
                         self.__config.segregation_ip,
@@ -119,7 +119,7 @@ class PreparationSystemOrchestrator:
                     )
                 else:
                     # Production phase: send to Production System
-                    print(f"\n→ Sending to PRODUCTION SYSTEM (Production Phase)")
+                    print(f"\n→ Invio al SISTEMA DI PRODUCTION (Fase di Produzione)")
                     self.__json_io.send_prepared_session(
                         prepared_session,
                         self.__config.production_ip,
@@ -127,17 +127,17 @@ class PreparationSystemOrchestrator:
                         "ProductionSystem"
                     )
 
-                print(f"PREPARED SESSION SENT SUCCESSFULLY")
+                print(f"SESSIONE PREPARATA INVIATA CON SUCCESSO")
                 print(f"{'='*60}\n")
 
             except Exception as e:
-                print(f"ERROR PROCESSING SESSION: {e}")
+                print(f"ERRORE NELL'ELABORAZIONE DELLA SESSIONE: {e}")
                 print(f"{'='*60}\n")
                 import traceback
                 traceback.print_exc()
             finally:
                 if self.__config.service_flag:
-                    print("Send 'End' to Service Class")
+                    print("Invia 'End' alla Service Class")
                     self.__json_io.send_timestamp(time.time(), "end")
 
 

@@ -22,10 +22,6 @@ class ConfigurationParameters:
     This class is responsible for managing and retrieving configuration parameters
     from the production system.
 
-    Attributes:
-    - service_flag (bool): Flag indicating the service status.
-    - label_to_both_systems (int): Number of labels to send to both systems.
-    - label_only_to_client (int): Number of labels to send only to client.
     """
 
     evaluation_phase = None

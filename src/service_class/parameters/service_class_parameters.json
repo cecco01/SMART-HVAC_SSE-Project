@@ -1,7 +1,10 @@
 {
-  "phase" : "development",
-  "development_sessions" : 10,
-  "classifiers_to_develop" : 10000,
-  "production_sessions" : 25000,
-  "evaluation_sessions" : 10
+  "phase" : "production",
+  "development_sessions" : 100,
+  "classifiers_to_develop" : 1,
+  "production_sessions" : 500,
+  "production_session_start" : 100,
+  "production_session_end" : 200,
+  "production_session_inc" : 50,
+  "evaluation_sessions" : 1000
 }

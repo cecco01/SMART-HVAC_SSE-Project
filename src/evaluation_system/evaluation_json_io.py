@@ -6,6 +6,7 @@ Classes:
     EvaluationJsonIO: class to manage communication with other modules
 """
 import queue
+import time
 import json
 import jsonschema
 import requests
@@ -24,7 +25,6 @@ class EvaluationJsonIO(Resource):
     other systems. It's a Flask server which expose a resource to receive labels. (It's
     implemented as a singleton class)
     """
-    instance = None
 
     def __init__(self):
         """
@@ -34,28 +34,12 @@ class EvaluationJsonIO(Resource):
         self._set_global_configuration()
         self._label_queue = queue.Queue()
 
-        # self._config_path = "configuration/eval_config_params.json"
-        # self._config_schema_path = "schemas/eval_config_schema.json"
-        # self._global_config_path = "../global_configuration.json"
-        # self._global_config_schema = "../global_configuration_schema.json"
         self._classifier_decision_path = "data/classifier_decision.json"
         self._classifier_decision_schema_path = "schemas/decision_schema.json"
         self._restart_config_path = "../development_system/configuration/restart_configuration.json"
         self._label_schema_path = "schemas/label_schema.json"
 
-    @staticmethod
-    def get_instance():
-        """
-        This method is responsible for getting the singleton instance of the EvaluationJsonIO class
-        :return:
-            EvaluationJsonIO.instance
-        """
-        if EvaluationJsonIO.instance is None:
-            EvaluationJsonIO.instance = EvaluationJsonIO()
-
-        return EvaluationJsonIO.instance
-
-    def recv_label(self):
+    def recv_label(self) -> Label:
         """
         This method is used to get a label previously saved in the queue
         :return:
@@ -63,7 +47,7 @@ class EvaluationJsonIO(Resource):
         """
         return self._label_queue.get(block=True)
 
-    def send_timestamp(self, timestamp, phase): # For testing purposes
+    def send_timestamp(self, timestamp: time.time, phase: str): # For testing purposes
         """
         This method is used to send a timestamp to the service class
         :param timestamp:
@@ -77,6 +61,18 @@ class EvaluationJsonIO(Resource):
         message = {'system': 'Evaluation System', 'phase' : phase, 'timestamp': timestamp}
         requests.post(endpoint, json=message, timeout=None)
 
+    @staticmethod
+    def _log_error(error: str):
+        """
+        This private method is used to log an error into the log file
+        :param
+            error: error message to be logged
+        """
+        log_file = open("data/log/log.error", "a", encoding='utf_8')
+        timestamp = time.strftime("%Y-%m-%d %H:%M:%S", time.localtime())
+        log_file.write(timestamp + " - " + error + "\n")
+        log_file.close()
+
     def send_restart_configuration(self):
         """
         This method is used to send the restart configuration to the service class
@@ -87,10 +83,11 @@ class EvaluationJsonIO(Resource):
         restart_config = {"action": "restart"}
         try:
             requests.post(endpoint, json=restart_config, timeout=None)
-        except Exception as e:
-            print("Error sending restart configuration to Messaging System:", e)
+        except requests.exceptions.RequestException as exc:
+            print("Error sending restart configuration to Messaging System:", exc)
+            self._log_error(str(exc))
 
-    def get_evaluation_decision(self):
+    def get_evaluation_decision(self) -> str:
         """
         This method is used to obtain the decision of the human about the goodness
         of the classifier
@@ -113,7 +110,11 @@ class EvaluationJsonIO(Resource):
         """
         with open(json_schema_path, 'r', encoding='utf_8') as schema:
             json_schema = json.load(schema)
-        jsonschema.validate(json_content, json_schema)
+        try:
+            jsonschema.validate(json_content, json_schema)
+        except jsonschema.exceptions.ValidationError as e:
+            print("JSON Validation Error:", e)
+            EvaluationJsonIO._log_error(str(e))
 
     def _set_global_configuration(self):
         """
@@ -128,7 +129,7 @@ class EvaluationJsonIO(Resource):
         self._msg_sys_ip = json_content["Messaging System"]["ip"]
         self._msg_sys_port = json_content["Messaging System"]["port"]
 
-    def put_label_into_queue(self, label):
+    def _put_label_into_queue(self, label):
         """
         This private method is used to insert a label into the queue
         :param
@@ -137,7 +138,7 @@ class EvaluationJsonIO(Resource):
         self._label_queue.put(label)
 
     @staticmethod
-    def listener(ip_address, port):
+    def listener(ip_address: str, port: int):
         """
         This method is called in the orchestrator to start the Flask server
         :param
@@ -158,7 +159,7 @@ class EvaluationJsonIO(Resource):
         self._validate_json(json_content, self._label_schema_path)
         label = Label(json_content['uuid'], json_content['power_level'], json_content['expert'])
         # add the label received in the queue
-        EvaluationJsonIO.get_instance().put_label_into_queue(label)
+        self._put_label_into_queue(label)
         return 'OK', 201
 
 

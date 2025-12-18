@@ -1,13 +1,13 @@
 # ------------------------------------------------------------
 # raw_session.py
 # ------------------------------------------------------------
-# This class represents a RAW SESSION from the Ingestion System.
-# It processes raw data through:
-#   1. Filling missing samples
-#   2. Correcting outliers
-#   3. Extracting features
+# Questa classe rappresenta una RAW SESSION dal Ingestion System.
+# Elabora i dati grezzi attraverso:
+#   1. Riempimento dei campioni mancanti
+#   2. Correzione degli outlier
+#   3. Estrazione delle feature
 # 
-# And produces a PreparedSession object.
+# E produce un oggetto PreparedSession.
 # ------------------------------------------------------------
 
 from dataclasses import dataclass
@@ -20,21 +20,21 @@ from prepared_session import PreparedSession
 
 @dataclass
 class RawSessionData:
-    """Represents a raw session with all its data."""
+    """Rappresenta una sessione grezza con tutti i suoi dati."""
     
     uuid: str
     sensors: List[Dict[str, Any]]
     relay: List[Dict[str, Any]]
-    hvac: Dict[str, Any]  # Single object, not a list
+    hvac: Dict[str, Any]  # Oggetto singolo, non una lista
     label: Optional[str] = None
 
     @staticmethod
     def from_json(data: Dict[str, Any]) -> "RawSessionData":
         """
-        Constructs a RawSessionData from the raw JSON received from Ingestion System.
-        Expected format matches the raw_session_schema.json
-        Note: sensor_record and relay_record have 'data' as arrays,
-              but hvac_record has 'data' as a single object.
+        Costruisce un RawSessionData dal JSON grezzo ricevuto dal Ingestion System.
+        Il formato atteso corrisponde a raw_session_schema.json
+        Nota: sensor_record e relay_record hanno 'data' come array,
+              ma hvac_record ha 'data' come oggetto singolo.
         """
         return RawSessionData(
             uuid=str(data["uuid"]),
@@ -46,16 +46,16 @@ class RawSessionData:
 
 
     # ------------------------------------------------------------
-    # FILL MISSING SAMPLES
+    # RIEMPIMENTO CAMPIONI MANCANTI
     # ------------------------------------------------------------
     def fill_missing_samples(self) -> None:
         """
-        Fills missing samples using forward-fill strategy.
-        For sensor and relay (which are lists), if a field is None/null, it uses the last valid value.
-        HVAC is a single object, so we don't need to fill it.
+        Riempie i campioni mancanti usando una strategia forward-fill.
+        Per sensori e relay (che sono liste), se un campo è None/null, usa l'ultimo valore valido.
+        HVAC è un oggetto singolo, quindi non necessita di riempimento.
         """
         def forward_fill(records: List[Dict[str, Any]], fields: List[str]) -> None:
-            """Forward-fill missing values in records for specified fields."""
+            """Forward-fill dei valori mancanti nei record per i campi specificati."""
             for field in fields:
                 last_valid = None
                 for record in records:
@@ -65,29 +65,29 @@ class RawSessionData:
                         elif last_valid is not None:
                             record[field] = last_valid
         
-        # Fill missing values in each source (only for arrays)
+        # Riempie i valori mancanti in ciascuna fonte (solo per array)
         forward_fill(self.sensors, ["genPower", "roomTemp", "outTemp"])
         forward_fill(self.relay, ["power_solar", "power_home"])
-        # HVAC is a single object, no filling needed
+        # HVAC è un oggetto singolo, nessun riempimento necessario
 
     # ------------------------------------------------------------
-    # CORRECT OUTLIERS
+    # CORREZIONE OUTLIER
     # ------------------------------------------------------------
     def correct_outliers(self) -> None:
         """
-        Corrects outliers using IQR (Interquartile Range) method.
-        Values outside [Q1 - 1.5*IQR, Q3 + 1.5*IQR] are replaced with the median.
-        Only applies to sensor and relay arrays. HVAC is a single value.
+        Corregge gli outlier usando il metodo IQR (Interquartile Range).
+        I valori al di fuori di [Q1 - 1.5*IQR, Q3 + 1.5*IQR] sono sostituiti con la mediana.
+        Si applica solo agli array di sensori e relay. HVAC è un valore singolo.
         """
         def correct_field_outliers(records: List[Dict[str, Any]], field: str) -> None:
-            """Correct outliers in a specific numeric field using IQR method."""
-            # Extract non-null numeric values
+            """Corregge gli outlier in un campo numerico specifico usando il metodo IQR."""
+            # Estrae i valori numerici non nulli
             values = [float(r[field]) for r in records if r.get(field) is not None]
             
-            if len(values) < 4:  # Need at least 4 values for meaningful IQR
+            if len(values) < 4:  # Sono necessari almeno 4 valori per un IQR significativo
                 return
             
-            # Calculate Q1, Q3, and IQR
+            # Calcola Q1, Q3 e IQR
             values_sorted = sorted(values)
             n = len(values_sorted)
             q1_idx = n // 4
@@ -96,35 +96,35 @@ class RawSessionData:
             q3 = values_sorted[q3_idx]
             iqr = q3 - q1
             
-            # Calculate bounds
+            # Calcola i limiti
             lower_bound = q1 - 1.5 * iqr
             upper_bound = q3 + 1.5 * iqr
             
-            # Calculate median for replacement
+            # Calcola la mediana per la sostituzione
             median = statistics.median(values)
             
-            # Replace outliers with median
+            # Sostituisce gli outlier con la mediana
             for record in records:
                 if record.get(field) is not None:
                     value = float(record[field])
                     if value < lower_bound or value > upper_bound:
                         record[field] = median
         
-        # Correct outliers in numeric fields (only for arrays)
+        # Corregge gli outlier nei campi numerici (solo per array)
         for field in ["genPower", "roomTemp", "outTemp"]:
             correct_field_outliers(self.sensors, field)
         
         for field in ["power_solar", "power_home"]:
             correct_field_outliers(self.relay, field)
         
-        # HVAC is a single object, no outlier correction needed
+        # HVAC è un oggetto singolo, nessuna correzione degli outlier necessaria
 
     # ------------------------------------------------------------
-    # FEATURE EXTRACTION
+    # ESTRAZIONE DELLE FEATURE
     # ------------------------------------------------------------
     def extract_features(self, epsilon: float = 1e-6) -> PreparedSession:
         """
-        Calculates features defined in the specification:
+        Calcola le feature definite nella specifica:
           (a)  meanGenPower
           (b)  solarShare
           (c)  dT_target
@@ -134,12 +134,12 @@ class RawSessionData:
           (g)  daySeason
           
         Returns:
-            PreparedSession: Object with extracted features
+            PreparedSession: Oggetto con le feature estratte
         """
         
-        # Ensure we have data to work with
+        # Assicura che abbiamo dati con cui lavorare
         if not self.sensors or not self.relay or not self.hvac:
-            raise ValueError("Cannot extract features from empty data")
+            raise ValueError("Impossibile estrarre le feature da dati vuoti")
 
         # ---- (a) meanGenPower ----
         gen_powers = [float(s["genPower"]) for s in self.sensors if s.get("genPower") is not None]
@@ -153,9 +153,9 @@ class RawSessionData:
 
         solar_share = mean_solar / (mean_home + epsilon)
 
-        # Last sensor sample and the single HVAC object
+        # Ultimo campione sensore e l'unico oggetto HVAC
         last_sensor = self.sensors[-1]
-        # hvac is already a single object, not a list
+        # hvac è già un oggetto singolo, non una lista
         last_hvac = self.hvac
 
         # ---- (c) dT_target ----
@@ -168,8 +168,8 @@ class RawSessionData:
         dT_out = out_temp - room_temp
 
         # ---- (e) n_target_temp_changes ----
-        # Since HVAC is a single object, we can't track changes
-        # This feature doesn't make sense with a single HVAC record
+        # Poiché HVAC è un oggetto singolo, non possiamo tracciare i cambiamenti
+        # Questa feature non ha senso con un singolo record HVAC
         n_changes = 0
 
         # ---- (f) timeOfDay ----
@@ -193,7 +193,7 @@ class RawSessionData:
         elif self.label == "HighPower":
             label_value = 2
 
-        # Return the PreparedSession with all features
+        # Ritorna la PreparedSession con tutte le feature
         return PreparedSession(
             UUID=self.uuid,
             meanGenPower=mean_gen_power,

@@ -53,7 +53,7 @@ class IngestionSystemJsonIO(Resource):
         # Send raw session data to Preparation System
         url = "http://" + ip + ":" + str(port) + endpoint
 
-        label = raw_session.get_label().get_label_value()
+        label = None if raw_session.get_label() is None else raw_session.get_label().get_label_value()
 
         if label == "Off":
             label_int = 0
@@ -61,6 +61,8 @@ class IngestionSystemJsonIO(Resource):
             label_int = 1
         elif label == "HighPower":
             label_int = 2
+        else:
+            label_int = -1  # Unknown label
 
         if endpoint == "/EvaluationSystem":
             raw_session_json = {
@@ -70,11 +72,12 @@ class IngestionSystemJsonIO(Resource):
             }
         else:
             raw_session_json = raw_session.to_json()
-        print(endpoint, raw_session_json)
+        #print(endpoint, raw_session_json)
         try:
             requests.post(url, json=raw_session_json, timeout=10)
         except requests.RequestException as e:
-            print(f"Error sending raw session: {e}")
+            #print(f"Error sending raw session: {e}")
+            print("")
 
     def send_timestamp(self, timestamp, phase):
         """
@@ -95,7 +98,8 @@ class IngestionSystemJsonIO(Resource):
             }
             requests.post(endpoint, json=message, timeout=10)
         except requests.exceptions.RequestException as e:
-            print(f"Error sending timestamp: {e}")
+            #print(f"Error sending timestamp: {e}")
+            print("")
 
     def post(self):
         # Receive and process JSON data posted to /send endpoint

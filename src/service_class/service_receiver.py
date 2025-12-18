@@ -6,6 +6,8 @@ import sys
 import os
 from pathlib import Path
 
+from datetime import datetime
+
 # Add parent directory to Python path to enable imports
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
@@ -18,6 +20,9 @@ from flask import Flask, request, jsonify
 
 from service_class.service_class_parameters import ServiceClassParameters
 from service_class.csv_logger import CsvLogger
+
+import logging
+import utility.colored_logging
 
 
 class ServiceReceiver:
@@ -61,7 +66,10 @@ class ServiceReceiver:
         self.label_schema_path = f"{basedir}/schemas/label_schema.json"
 
         # Path of the timestamp log
-        self.timestamp_log_path = f"{basedir}/log/timestamp_log.txt"
+        self.timestamp_log_path = f"{basedir}/log/timestamp_log.csv"
+
+        with open(self.timestamp_log_path,"w") as log_file:
+            log_file.write("timestamp,system,phase\n")
 
         # Developed Classifiers counter, used only when the phase is "development"
         self.developed_classifiers = 1
@@ -89,7 +97,7 @@ class ServiceReceiver:
             if self._validate_json(json_timestamp, self.timestamp_schema_path):
                 # JSON timestamp is valid
 
-                print(f"Received timestamp: {json_timestamp}")
+                logging.debug(f"Received timestamp: {json_timestamp}")
 
                 # Write the timestamp to the log
                 with open(self.timestamp_log_path, "a", encoding="utf-8") as log_file:
@@ -108,8 +116,7 @@ class ServiceReceiver:
             if self._validate_json(json_configuration, self.configuration_schema_path):
                 # JSON configuration is valid
 
-                print(f"Received configuration: {json_configuration}")
-
+                logging.debug(f"Received configuration: {json_configuration}")
                 with open(self.timestamp_log_path, "a", encoding="utf-8") as log_file:
                     log_file.write(f"{time.time()},Service Class,{json_configuration['action']}\n")
 
@@ -137,21 +144,21 @@ class ServiceReceiver:
             if self._validate_json(json_label, self.label_schema_path):
                 # JSON label is valid
 
-                print(f"Received label: {json_label}")
+                logging.debug(f"Received label: {json_label}")
 
                 if ServiceClassParameters.LOCAL_PARAMETERS["phase"] == "production":
 
                     self.labels_counter += 1
 
-                    if self.labels_counter == self.sessions_tracker:
-                        print (f"Production phase {self.sessions_tracker} completed. Received {self.sessions_tracker} labels.")
+                    # if self.labels_counter == self.sessions_tracker:
+                    #     logging.debug (f"Production phase {self.sessions_tracker} completed. Received {self.sessions_tracker} labels.")
 
-                        self.labels_counter = 0
+                    #     self.labels_counter = 0
 
-                        if self.csv_logger is not None:
-                            # Update the CSV file
-                            self.csv_logger.log(f"{self.sessions_tracker},{time.time()},labels_received")
-                            self.sessions_tracker += 1
+                    #     if self.csv_logger is not None:
+                    #         # Update the CSV file
+                    #         self.csv_logger.log(f"{self.sessions_tracker},{time.time()},labels_received")
+                    #         self.sessions_tracker += 1
 
                 else:
                     # Add the label to the queue
@@ -167,11 +174,26 @@ class ServiceReceiver:
         """
 
         # Writing the start time in the log
-        with open(self.timestamp_log_path, "a", encoding="utf-8") as log_file:
-            log_file.write(f"{time.time()},Service Class,start\n")
+        # with open(self.timestamp_log_path, "a", encoding="utf-8") as log_file:
+        #     log_file.write(f"{time.time()},Service Class,start\n")
 
-        thread = threading.Thread(target=self.app.run, kwargs={'host': self.host, 'port': self.port}, daemon=True)
+        # Disable Flask/Werkzeug debug messages
+        log = logging.getLogger('werkzeug')
+        log.setLevel(logging.WARNING)
+        self.app.logger.setLevel(logging.WARNING)
+
+        thread = threading.Thread(target=self.app.run, kwargs={'host': self.host, 'port': self.port, 'use_reloader': False}, daemon=True)
         thread.start()
+
+    def send_start(self,i):
+        timestamp = time.time()
+        # Convert timestamp into ISO string format
+        timestamp = datetime.fromtimestamp(timestamp).strftime('%Y-%m-%dT%H:%M:%S.%f')
+
+        with open(self.timestamp_log_path, "a", encoding="utf-8") as log_file:
+            log_file.write(f"{timestamp},Service Class,start {i}\n")
+
+
 
     def get_label(self) -> dict:
         """

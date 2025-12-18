@@ -16,6 +16,9 @@ from service_class.service_receiver import ServiceReceiver
 from service_class.record_sender import RecordSender
 from service_class.csv_logger import CsvLogger
 
+import logging
+import utility.colored_logging
+
 class ServiceClassOrchestrator:
     """
     Service Class Orchestrator module responsible for managing the Service Class.
@@ -48,18 +51,18 @@ class ServiceClassOrchestrator:
         Start the Service Class Orchestrator.
         """
 
-        print("Service Class started.")
+        logging.info("Service Class started.")
 
         # Start the Service Receiver server
         self.service_receiver.start_server()
 
 
         if ServiceClassParameters.LOCAL_PARAMETERS["phase"] == "all_phases":
-            print("All phases will be tested.")
-            print("For each phase, the following sessions will be sent:")
-            print(" Development: " + str(ServiceClassParameters.LOCAL_PARAMETERS["development_sessions"]))
-            print(" Production: " + str(ServiceClassParameters.LOCAL_PARAMETERS["production_sessions"]))
-            print(" Evaluation: " + str(ServiceClassParameters.LOCAL_PARAMETERS["evaluation_sessions"]))
+            logging.info("All phases will be tested.")
+            logging.info("For each phase, the following sessions will be sent:")
+            logging.info(" Development: " + str(ServiceClassParameters.LOCAL_PARAMETERS["development_sessions"]))
+            logging.info(" Production: " + str(ServiceClassParameters.LOCAL_PARAMETERS["production_sessions"]))
+            logging.info(" Evaluation: " + str(ServiceClassParameters.LOCAL_PARAMETERS["evaluation_sessions"]))
 
             # Writing headers to the CSV file
             self.csv_logger.write_header("phase,timestamp,status")
@@ -74,10 +77,10 @@ class ServiceClassOrchestrator:
             for phase, include_labels in phases_and_labels.items():
 
                 if ServiceClassParameters.LOCAL_PARAMETERS[f"{phase}_sessions"] == 0:
-                    print(f"Skipping {phase} phase.")
+                    logging.info(f"Skipping {phase} phase.")
                     continue
 
-                print("Starting " + phase + " phase.")
+                logging.info("Starting " + phase + " phase.")
 
                 # Preparing the bucket for the phase
                 bucket = self.record_sender.prepare_bucket(ServiceClassParameters.LOCAL_PARAMETERS[f"{phase}_sessions"], include_labels)
@@ -92,7 +95,7 @@ class ServiceClassOrchestrator:
                 self.csv_logger.log(f"{phase},{time.time()},records_sent")
 
                 if phase == "development":
-                    print("Waiting for the production configuration message.")
+                    logging.info("Waiting for the production configuration message.")
 
                     # Waiting for the production configuration message
                     configuration = self.service_receiver.get_configuration()
@@ -102,11 +105,11 @@ class ServiceClassOrchestrator:
 
                     if configuration["configuration"] != "production":
                         # Restart the development phase
-                        print("Production configuration not received. Received " + configuration["configuration"] + " configuration.")
+                        logging.info("Production configuration not received. Received " + configuration["configuration"] + " configuration.")
                         return
 
                 else:
-                    print(f"Waiting for {ServiceClassParameters.LOCAL_PARAMETERS[f'{phase}_sessions']} labels.")
+                    logging.info(f"Waiting for {ServiceClassParameters.LOCAL_PARAMETERS[f'{phase}_sessions']} labels.")
 
                     # Waiting for the labels
                     for _ in range(ServiceClassParameters.LOCAL_PARAMETERS[f"{phase}_sessions"]):
@@ -115,24 +118,25 @@ class ServiceClassOrchestrator:
                     # Updating CSV file
                     self.csv_logger.log(f"{phase},{time.time()},labels_received")
 
-                print(f"{phase.capitalize()} phase completed.")
+                logging.info(f"{phase.capitalize()} phase completed.")
 
-            print("All phases completed.")
+            logging.info("All phases completed.")
 
         elif ServiceClassParameters.LOCAL_PARAMETERS["phase"] == "development":
-            print("Development phase will be tested, by developing " + str(ServiceClassParameters.LOCAL_PARAMETERS["classifiers_to_develop"]) + " classifiers.")
+            logging.info("Development phase will be tested, by developing " + str(ServiceClassParameters.LOCAL_PARAMETERS["classifiers_to_develop"]) + " classifiers.")
 
             # Writing headers to the CSV file
             self.csv_logger.write_header("developed_classifier,timestamp,status")
 
             for i in range(1, ServiceClassParameters.LOCAL_PARAMETERS["classifiers_to_develop"] + 1):
-                print(f"Developing classifier {i}.")
+                logging.info(f"Developing classifier {i}.")
 
                 # Preparing the bucket for the development
                 bucket = self.record_sender.prepare_bucket(ServiceClassParameters.LOCAL_PARAMETERS["development_sessions"], include_labels=True)
 
                 # Updating CSV file with the classifier
                 self.csv_logger.log(f"{i},{time.time()},start")
+                self.service_receiver.send_start(i)
 
                 # Sending the bucket
                 self.record_sender.send_bucket(bucket)
@@ -141,38 +145,45 @@ class ServiceClassOrchestrator:
                 self.csv_logger.log(f"{i},{time.time()},records_sent")
 
         elif ServiceClassParameters.LOCAL_PARAMETERS["phase"] == "production":
-            print("Production phase will be tested, by considering " + str(ServiceClassParameters.LOCAL_PARAMETERS["production_sessions"]) + " sessions.")
+            logging.info("Production phase will be tested, by considering " + str(ServiceClassParameters.LOCAL_PARAMETERS["production_sessions"]) + " sessions.")
 
             # Writing headers to the CSV file
             self.csv_logger.write_header("sessions,timestamp,status")
 
-            for i in range(1, ServiceClassParameters.LOCAL_PARAMETERS["production_sessions"] + 1):
+            for i in range(ServiceClassParameters.LOCAL_PARAMETERS["production_session_start"], ServiceClassParameters.LOCAL_PARAMETERS["production_session_end"] + 1, ServiceClassParameters.LOCAL_PARAMETERS["production_session_inc"]):
 
-                print(f"Starting production phase {i}.")
+                logging.info(f"Starting production phase {i}.")
 
                 # Preparing the bucket for the production
                 bucket = self.record_sender.prepare_bucket(i, include_labels=False)
 
                 # Updating CSV file with the session
-                self.csv_logger.log(f"{i},{time.time()},start")
+                # self.csv_logger.log(f"{i},{time.time()},start")
+                self.service_receiver.send_start(i)
+
 
                 # Sending the bucket
                 self.record_sender.send_bucket(bucket)
 
-                # Updating CSV file
-                self.csv_logger.log(f"{i},{time.time()},records_sent")
+                while self.service_receiver.labels_counter < i:
+                    print(self.service_receiver.labels_counter)
+                    time.sleep(1)
+                self.service_receiver.labels_counter = 0
 
-            print("All production phases completed.")
+                # Updating CSV file
+                # self.csv_logger.log(f"{i},{time.time()},records_sent")
+
+            logging.info("All production phases completed.")
 
         else:
-            print("Invalid value for the phase parameter.")
-            print("Please, choose between 'all_phases', 'development' or 'production'.")
+            logging.info("Invalid value for the phase parameter.")
+            logging.info("Please, choose between 'all_phases', 'development' or 'production'.")
             return
 
         while True:
             time.sleep(1)
 
-        print("Service Class stopped.")
+        logging.info("Service Class stopped.")
 
 
 if __name__ == "__main__":
