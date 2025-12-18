@@ -25,7 +25,7 @@ class BalancingReportPlotView:
     def generate_report_plot(self, report=None):
         print("\n[BALANCING_VIEW] --- GENERAZIONE BALANCING REPORT PLOT ---")
 
-        # Se report non passato → lo carico dal JSON
+        #se report non passato lo carico dal JSON
         if report is None:
             path = os.path.join(self.data_dir, "balancing_report.json")
             print(f"[BALANCING_VIEW] Nessun report passato, provo a leggere: {path}")
@@ -38,7 +38,7 @@ class BalancingReportPlotView:
                 report = json.load(f)
                 print("[BALANCING_VIEW] balancing_report.json caricato correttamente.")
 
-        # Estraggo differenze observed-target
+        #estraggo differenze observed-target
         diff = report.get("differenceWRTAvg", {})
         if not diff:
             print("[BALANCING_VIEW] ATTENZIONE: campo differenceWRTAvg vuoto. Nessun grafico generato.")
@@ -54,7 +54,7 @@ class BalancingReportPlotView:
         for c, lab, val in zip(classes, labels, values):
             print(f"   - Classe {c} ({lab}): {val}")
 
-        # Creazione grafico
+        #creazione grafico
         print("[BALANCING_VIEW] Creo il grafico a barre...")
         plt.figure()
         plt.bar(labels, values)
@@ -63,7 +63,7 @@ class BalancingReportPlotView:
         plt.title("Smart HVAC - Class Balancing")
         plt.tight_layout()
 
-        # Salvataggio immagine
+        #salvataggio immagine
         out_path = os.path.join(self.img_dir, "balancing_report.png")
         plt.savefig(out_path)
         plt.close()

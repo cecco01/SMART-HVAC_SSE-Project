@@ -15,9 +15,7 @@ from json_based_io import JsonBasedIO
 import time
 from datetime import datetime
 
-# -----------------------------------------------------------------------------
 # Flask app & API (condivisi)
-# -----------------------------------------------------------------------------
 
 app = Flask(__name__)
 api = Api(app)
@@ -38,25 +36,23 @@ class SegregationSystemJsonIO:
     def __init__(self,
                  config: SegregationSystemConfiguration,
                  json_helper: Optional[JsonBasedIO] = None) -> None:
-        # Config globale (IP/porte)
+        #config globale (IP/porte)
         self._config = config
 
-        # Helper per conversioni/validazioni interne
+        #helper per conversioni/validazioni interne
         self._json_helper = json_helper if json_helper is not None else JsonBasedIO()
 
-        # Coda per le prepared session convertite (pronte per il controller)
+        #coda per le prepared session convertite (pronte per il controller)
         self._prepared_session_queue: "queue.Queue[dict]" = queue.Queue()
 
-        # Cartella dati locale (per eventuali backup JSON)
+        #cartella dati locale (per eventuali backup JSON)
         base_dir = os.path.dirname(os.path.abspath(__file__))
         self._data_dir = os.path.join(base_dir, "data")
         os.makedirs(self._data_dir, exist_ok=True)
 
         print(f"[JSON_IO] SONO IN JsonIO E HO CREATO LA CARTELLA DATI: {self._data_dir}")
 
-    # -------------------------------------------------------------------------
     # Singleton
-    # -------------------------------------------------------------------------
     @classmethod
     def get_instance(cls,
                      config: Optional[SegregationSystemConfiguration] = None,
@@ -73,9 +69,8 @@ class SegregationSystemJsonIO:
             cls._instance = SegregationSystemJsonIO(config, json_helper)
         return cls._instance
 
-    # -------------------------------------------------------------------------
+   
     # Metodi usati dalla Resource Flask
-    # -------------------------------------------------------------------------
     def enqueue_prepared_session_from_external(self, external_prep_session: dict) -> None:
         """
         Chiamato dalla Resource Flask quando arriva una prepared session dal Preparation System.
@@ -87,7 +82,7 @@ class SegregationSystemJsonIO:
         print("\n[JSON_IO] --- POST /SegregationSystem RICEVUTA ---")
         print("[JSON_IO] SONO IN enqueue_prepared_session_from_external E STO CONVERTENDO LA SESSIONE ESTERNA.")
 
-        # Conversione nel formato interno
+        #conversione nel formato interno
         internal = self._json_helper._convert_preparation_to_internal(
             external_prep_session
         )  # type: ignore
@@ -95,14 +90,11 @@ class SegregationSystemJsonIO:
         print("[JSON_IO] Sessione convertita nel formato interno HVAC.")
         print(f"[JSON_IO] UUID interno = {internal.get('UUID', 'UNKNOWN')}")
 
-        # (Opzionale) potresti validare qui con lo schema interno prepared_session_schema.json
 
         self._prepared_session_queue.put(internal)
         print("[JSON_IO] Sessione aggiunta alla coda interna. Il controller potrà ora prelevarla.")
 
-    # -------------------------------------------------------------------------
     # API per il controller
-    # -------------------------------------------------------------------------
     def recv_prepared_session(
         self,
         block: bool = True,
@@ -126,7 +118,7 @@ class SegregationSystemJsonIO:
         Invia i learning set al Development System via HTTP.
         Inoltre salva una copia locale in data/learning_sets.json per debug.
         """
-        # Salvataggio locale (backup, utile per debug)
+        #salvataggio locale (backup, utile per debug)
         backup_path = os.path.join(self._data_dir, "learning_sets.json")
         try:
             with open(backup_path, "w", encoding="utf-8") as f:
@@ -135,7 +127,7 @@ class SegregationSystemJsonIO:
         except Exception as e:
             print(f"[JSON_IO] WARNING: impossibile salvare learning_sets.json: {e}")
 
-        # Costruzione endpoint del Development System
+        #costruzione endpoint del Development System
         dev_ip = self._config.development_ip
         dev_port = self._config.development_port
         endpoint = f"http://{dev_ip}:{dev_port}/DevelopmentSystem"
@@ -182,7 +174,7 @@ class SegregationSystemJsonIO:
         except Exception as e:
             print(f"[JSON_IO] ERRORE nell'invio al Messaging System: {e}")
     
-     def send_timestamp(self, timestamp: float, phase: str) -> None:
+    def send_timestamp(self, timestamp: float, phase: str) -> None:
         """
         Send a timestamp to the Service Class.
 
@@ -202,35 +194,32 @@ class SegregationSystemJsonIO:
         except requests.exceptions.RequestException as e:
             print(f"[JSON_IO] Error sending timestamp: {e}")
 
-    # -------------------------------------------------------------------------
+
     # Listener Flask
-    # -------------------------------------------------------------------------
     def start_flask_listener(self) -> None:
         """
         Avvia il server Flask sul path /SegregationSystem.
         Usa IP e porta definiti in SegregationSystemConfiguration.
         """
-        # Registriamo la Resource una volta sola
+        #registro la Resource una volta sola
         api.add_resource(SegregationSystemEndpoint, "/SegregationSystem")
 
         ip = self._config.segregation_ip
         port = self._config.segregation_port
 
         print(f"[JSON_IO] SONO IN start_flask_listener E STO AVVIANDO FLASK SU {ip}:{port} → /SegregationSystem")
-        # threaded=True come negli altri sistemi
+        #threaded=True come negli altri sistemi
         app.run(host=ip, port=port, debug=False, threaded=True)
 
 
-# -----------------------------------------------------------------------------
 # Resource Flask: riceve la POST da Preparation e delega al manager
-# -----------------------------------------------------------------------------
 
 class SegregationSystemEndpoint(Resource):
     """
     Endpoint REST:
         POST /SegregationSystem
 
-    Body: prepared session generata dal Preparation System (formato esterno).
+    Body: prepared session generata dal Preparation System
     """
 
     def post(self):

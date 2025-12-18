@@ -1,12 +1,10 @@
-# prepared_session_manager.py (CORRETTO)
+# prepared_session_manager.py
 
 from collections import Counter
-
 
 class PreparedSessionManager:
     """
     Logic layer for Smart HVAC prepared sessions.
-    CORRETTO per gestire il formato interno convertito.
     """
 
     def __init__(self, storage, config):

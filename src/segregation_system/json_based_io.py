@@ -74,7 +74,7 @@ class JsonBasedIO:
         if "solarShare" in prep_session:
             converted["solarShare"] = prep_session["solarShare"]
 
-        # CONVERSIONE NOMI CAMPI
+        #CONVERSIONE NOMI CAMPI
         if "dT_target" in prep_session:
             converted["deltaT_target"] = prep_session["dT_target"]
         if "dT_out" in prep_session:
@@ -82,7 +82,7 @@ class JsonBasedIO:
         if "n_target_temp_changes" in prep_session:
             converted["numTargetTempChanges"] = prep_session["n_target_temp_changes"]
 
-        # timeOfDay: "HH:MM" -> minuti 0-1439
+        #timeOfDay: "HH:MM" -> minuti 0-1439
         tod = prep_session.get("timeOfDay", "00:00")
         if isinstance(tod, str) and ":" in tod:
             hh, mm = tod.split(":")
@@ -91,7 +91,7 @@ class JsonBasedIO:
             minutes = 0
         converted["timeOfDay"] = minutes
 
-        # daySeason: "spring"/"summer"/"autumn"/"winter" -> 0..3
+        #daySeason: "spring"/"summer"/"autumn"/"winter" -> 0..3
         season = prep_session.get("daySeason", "spring")
         if isinstance(season, str):
             season_map = {"spring": 0, "summer": 1, "autumn": 2, "winter": 3}
@@ -99,7 +99,7 @@ class JsonBasedIO:
         else:
             converted["daySeason"] = 0
 
-        # label: string o numero -> intero {0,1,2}
+        #label: string o numero -> intero {0,1,2}
         label = prep_session.get("label", None)
         if label is None:
             converted["label"] = 0
@@ -127,10 +127,9 @@ class JsonBasedIO:
     def receive_prepared_session(self):
         """
         LEGACY: legge una prepared session da data/stop&go.json e la converte.
-
         Nella pipeline finale con Flask questo metodo NON viene usato:
         le prepared session arrivano tramite SegregationSystemJsonIO.
-        Lo manteniamo solo per eventuali test stand–alone.
+        Lo mantengo solo per eventuali test stand–alone.
         """
         path = os.path.join(self.data_dir, "stop&go.json")
         if not os.path.exists(path):
@@ -138,10 +137,10 @@ class JsonBasedIO:
 
         obj = self._load_json(path)
 
-        # Converti da formato Preparation a formato interno
+        #converti da formato Preparation a formato interno
         converted = self._convert_preparation_to_internal(obj)
 
-        # Valida il formato interno
+        #valida il formato interno
         self._validate(converted, "prepared_session_schema.json")
         return converted
 

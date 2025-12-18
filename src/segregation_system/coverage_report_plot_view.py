@@ -9,7 +9,6 @@ import matplotlib.pyplot as plt
 class CoverageReportRadarPlotView:
     """
     Generates a radar plot for Smart HVAC coverage report.
-    Very simple example: shows presence (1) / absence (0) of each class.
     """
 
     def __init__(self):
@@ -27,7 +26,7 @@ class CoverageReportRadarPlotView:
     def generate_coverage_report(self, report=None):
         print("\n[COVERAGE_VIEW] --- GENERAZIONE COVERAGE REPORT (RADAR PLOT) ---")
 
-        # Se report non viene passato → lo carico dal JSON salvato
+        #se report non viene passato lo carico dal JSON salvato
         if report is None:
             path = os.path.join(self.data_dir, "coverage_report.json")
             print(f"[COVERAGE_VIEW] Nessun report passato, provo a leggere: {path}")
@@ -40,7 +39,7 @@ class CoverageReportRadarPlotView:
                 report = json.load(f)
                 print("[COVERAGE_VIEW] coverage_report.json caricato correttamente.")
 
-        # Estraggo info
+        #estraggo info
         details = report.get("details", {})
         present_classes = set(details.get("presentClasses", []))
 
@@ -49,24 +48,24 @@ class CoverageReportRadarPlotView:
         labels = ["Off", "LowPower", "HighPower"]
         classes = [0, 1, 2]
 
-        # Genero vettore 1/0 per il radar
+        #genero vettore 1/0 per il radar
         values = [1.0 if c in present_classes else 0.0 for c in classes]
 
         print("[COVERAGE_VIEW] Valori radar (1=coperta, 0=non coperta):")
         for cls, lab, val in zip(classes, labels, values):
             print(f"   - Classe {cls} ({lab}): {val}")
 
-        # Numero di variabili
+        #numero di variabili
         N = len(labels)
 
-        # Angoli per ciascun asse
+        #angoli per ciascun asse
         angles = [n / float(N) * 2.0 * math.pi for n in range(N)]
 
-        # Chiudo il poligono ripetendo il primo punto
+        #chiudo il poligono ripetendo il primo punto
         angles += angles[:1]
         values += values[:1]
 
-        # Creazione grafico
+        #creazione grafico
         print("[COVERAGE_VIEW] Sto creando il radar plot...")
         plt.figure()
         ax = plt.subplot(111, polar=True)
@@ -79,7 +78,7 @@ class CoverageReportRadarPlotView:
         ax.set_title("Smart HVAC - Class Coverage")
         plt.tight_layout()
 
-        # Salvataggio immagine
+        #salvataggio immagine
         out_path = os.path.join(self.img_dir, "coverage_report.png")
         plt.savefig(out_path)
         plt.close()

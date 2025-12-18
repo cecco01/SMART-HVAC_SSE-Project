@@ -24,7 +24,7 @@ class SegregationSystemOrchestrator:
         print("[ORCHESTRATOR] SONO NELL'ORCHESTRATOR E STO INIZIALIZZANDO IL SISTEMA DI SEGREGAZIONE")
         print("=" * 80)
 
-        # 1) Config: legge anche global_configuration.json
+        #1)Config: legge anche global_configuration.json
         self._config = SegregationSystemConfiguration()
 
         print("\n[ORCHESTRATOR] Parametri di dominio letti da segregation_configuration.json:")
@@ -40,16 +40,16 @@ class SegregationSystemOrchestrator:
         print(f"   - Development System: {self._config.development_ip}:{self._config.development_port}")
         print(f"   - Service Class (Messaging): {self._config.service_class_ip}:{self._config.service_class_port}")
 
-        # 2) Helper per conversioni/validazioni interne (JsonBasedIO)
+        #2)Helper per conversioni/validazioni interne (JsonBasedIO)
         self._json_helper = JsonBasedIO()
 
-        # 3) JsonIO di rete (singleton) per ricevere/madare JSON via HTTP
+        #3)JsonIO di rete (singleton) per ricevere/madare JSON via HTTP
         self._json_io = SegregationSystemJsonIO.get_instance(
             config=self._config,
             json_helper=self._json_helper
         )
 
-        # 4) Controller principale con tutta la logica STOP&GO
+        # 4)Controller principale con tutta la logica
         self._controller = SegregationSystemController(
             io=self._json_io,
             config=self._config,
@@ -76,7 +76,7 @@ class SegregationSystemOrchestrator:
         print("[ORCHESTRATOR] ORA ENTRO NEL LOOP PRINCIPALE E LASCIO GIRARE IL CONTROLLER.")
         print("=" * 80)
 
-        # Loop principale: ogni volta che arriva una prepared session, il controller la gestisce.
+        #loop principale: ogni volta che arriva una prepared session, il controller la gestisce.
         while True:
             # Il controller, al suo interno, chiama io.recv_prepared_session()
             # e poi esegue balancing, coverage, split, ecc.

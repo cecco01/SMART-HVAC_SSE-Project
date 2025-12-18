@@ -1,4 +1,4 @@
-# learning_set_splitter.py (CORRETTO)
+# learning_set_splitter.py
 
 import random
 
@@ -7,11 +7,6 @@ class LearningSetSplitter:
     """
     Splits Smart HVAC prepared sessions into Training / Validation / Test
     and builds the learning set structure.
-    
-    CORRETTO per compatibilità con Development System:
-    - Output formato: {training_set, validation_set, test_set}
-    - Ogni set contiene: {features: [[...]], labels: [...]}
-    - Features sono array di 7 numeri
     """
 
     def generate_learning_sets(self, sessions, config):
@@ -60,7 +55,7 @@ class LearningSetSplitter:
             for idx, s in enumerate(session_list):
                 print(f"[LS_SPLITTER]   - Elaboro sessione #{idx} (UUID={s.get('UUID')})")
 
-                # Estrai le 7 feature nell'ordine corretto
+                #estrai le 7 feature
                 feature_vector = [
                     s.get("meanGenPower", 0.0),
                     s.get("solarShare", 0.0),
@@ -77,7 +72,7 @@ class LearningSetSplitter:
                 labels.append(int(s.get("label", 0)))
 
             print("[LS_SPLITTER] Conversione completata.")
-            print(f"[LS_SPLITTER] -> Totale features: {len(features)}, labels: {len(labels)}")
+            print(f"[LS_SPLITTER] Totale features: {len(features)}, labels: {len(labels)}")
 
             return {
                 "features": features,

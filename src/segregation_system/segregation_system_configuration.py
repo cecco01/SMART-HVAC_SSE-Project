@@ -10,7 +10,6 @@ class SegregationSystemConfiguration:
 
     - Legge i parametri di dominio da:
         configuration/segregation_configuration.json
-      (soglie, proporzioni di classe, ecc.)
     - Legge la configurazione globale di rete da:
         ../global_configuration.json
       (IP/porta del Segregation System, Development System, Service Class).
@@ -19,9 +18,8 @@ class SegregationSystemConfiguration:
     def __init__(self, config_path=None, global_config_path=None):
         base_dir = os.path.dirname(os.path.abspath(__file__))
 
-        # ------------------------------------------------------------------
-        # 1) Configurazione di dominio (parametri di segregazione)
-        # ------------------------------------------------------------------
+
+        #configurazione di dominio (parametri di segregazione)
         if config_path is None:
             config_path = os.path.join(
                 base_dir, "configuration", "segregation_configuration.json"
@@ -30,12 +28,12 @@ class SegregationSystemConfiguration:
         with open(config_path, "r", encoding="utf-8") as f:
             cfg = json.load(f)
 
-        # Basic parameters
+        #basic parameters
         self.session_threshold = cfg["sessionThreshold"]
         self.tolerance_interval = cfg["toleranceInterval"]
         self.session_number = cfg["sessionNumber"]
 
-        # Balancing parameters
+        #balancing parameters
         self.class_balance_proportion = {
             int(k): float(v) for k, v in cfg["classBalanceProportion"].items()
         }
@@ -43,21 +41,19 @@ class SegregationSystemConfiguration:
         self.min_num_session_to_collect = cfg["minNumSessionToCollect"]
         self.min_num_session = cfg["minNumSession"]
 
-        # Service / testing
+        #service or testing
         self.service_flag = bool(cfg["serviceFlag"])
 
-        # Train/val/test ratios
+        #ratios
         self.train_ratio = cfg.get("trainRatio", 0.6)
         self.val_ratio = cfg.get("valRatio", 0.2)
         self.test_ratio = cfg.get("testRatio", 0.2)
 
-        # ------------------------------------------------------------------
-        # 2) Configurazione globale di rete (IP/porte degli altri sistemi)
-        # ------------------------------------------------------------------
+        #configurazione globale di rete (IP/porte degli altri sistemi)
         if global_config_path is None:
             global_config_path = os.path.join(base_dir, "..", "global_configuration.json")
 
-        # Valori di default nel caso il file non esista (utile per test stand–alone)
+        #default values
         self.segregation_ip = "127.0.0.1"
         self.segregation_port = 0
         self.development_ip = "127.0.0.1"
@@ -70,7 +66,7 @@ class SegregationSystemConfiguration:
                 with open(global_config_path, "r", encoding="utf-8") as f:
                     gcfg = json.load(f)
 
-                # Segregation System
+                #segregation System
                 if "Segregation System" in gcfg:
                     self.segregation_ip = gcfg["Segregation System"].get(
                         "ip", self.segregation_ip
@@ -79,7 +75,7 @@ class SegregationSystemConfiguration:
                         "port", self.segregation_port
                     )
 
-                # Development System
+                #development System
                 if "Development System" in gcfg:
                     self.development_ip = gcfg["Development System"].get(
                         "ip", self.development_ip
@@ -88,7 +84,7 @@ class SegregationSystemConfiguration:
                         "port", self.development_port
                     )
 
-                # Service Class (opzionale)
+                #service Class
                 if "Service Class" in gcfg:
                     self.service_class_ip = gcfg["Service Class"].get(
                         "ip", self.service_class_ip
@@ -97,7 +93,7 @@ class SegregationSystemConfiguration:
                         "port", self.service_class_port
                     )
             except Exception as e:
-                # In caso di errore teniamo i default e stampiamo un warning
+                #error
                 print(
                     "[SegregationConfig] WARNING: errore nella lettura di "
                     f"global_configuration.json: {e}"
